@@ -294,15 +294,15 @@ pub struct CanaleTelegram {
     amministratore: bool,
 }
 
-/// Vero se il testo è `/help` (o `/?`).
+/// Vero per `/help` (o `/?`) e `/info`: rispondono subito, senza avviare la
+/// partita né annullare la domanda in sospeso.
 fn chiede_aiuto(testo: &str) -> bool {
-    matches!(comandi::analizza(testo), Comando::Aiuto)
+    matches!(comandi::analizza(testo), Comando::Aiuto | Comando::Info)
 }
 
 /// Comandi riservati agli amministratori, per `/help`: nomi in inglese,
 /// descrizioni nella lingua del giocatore.
 fn aiuto_amministratori() -> String {
-    let nome = tr!("NOME", "NAME", "NOM", "NOMBRE", "NAME");
     let righe = [
         (
             "/users".to_string(),
@@ -355,7 +355,7 @@ fn aiuto_amministratori() -> String {
             ),
         ),
         (
-            format!("/model {nome}"),
+            "/model NAME".to_string(),
             tr!(
                 "passa al modello indicato",
                 "switch to the given model",
@@ -395,10 +395,13 @@ impl CanaleTelegram {
         }
     }
 
-    /// Mostra `/help` fuori dal ciclo di gioco (nessuna partita o domanda in
-    /// sospeso), senza avviare né annullare nulla.
-    fn mostra_aiuto(&mut self) {
-        let testo = comandi::testo_aiuto(self.amministratore) + &self.aiuto_aggiuntivo();
+    /// Mostra `/help` o `/info` fuori dal ciclo di gioco (nessuna partita o
+    /// domanda in sospeso), senza avviare né annullare nulla.
+    fn mostra_aiuto(&mut self, richiesta: &str) {
+        let testo = match comandi::analizza(richiesta) {
+            Comando::Info => crate::versione::testo_info(),
+            _ => comandi::testo_aiuto(self.amministratore) + &self.aiuto_aggiuntivo(),
+        };
         if let Err(e) = self.mostra(&testo, Stile::Elenco) {
             warn!(errore = %e, "aiuto non inviato");
         }
@@ -507,7 +510,7 @@ impl CanaleTelegram {
                 Err(RecvTimeoutError::Timeout) => return Risposta::Scaduta,
                 Err(RecvTimeoutError::Disconnected) => return Risposta::Chiuso,
                 // `/help` risponde e lascia la domanda in sospeso.
-                Ok(Evento::Testo(t)) if chiede_aiuto(&t) => self.mostra_aiuto(),
+                Ok(Evento::Testo(t)) if chiede_aiuto(&t) => self.mostra_aiuto(&t),
                 Ok(Evento::Testo(t)) => return Risposta::Testo(t),
                 Ok(Evento::Callback {
                     id,
@@ -583,7 +586,7 @@ impl CanaleTelegram {
             };
             match evento {
                 // Fuori dalla partita `/help` non la avvia.
-                Evento::Testo(t) if chiede_aiuto(&t) => self.mostra_aiuto(),
+                Evento::Testo(t) if chiede_aiuto(&t) => self.mostra_aiuto(&t),
                 Evento::Testo(_) => return true,
                 Evento::Callback { id, message_id, .. } => self.callback_vecchia(&id, message_id),
             }

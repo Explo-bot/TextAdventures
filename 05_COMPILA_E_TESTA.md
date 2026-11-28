@@ -64,6 +64,8 @@ Poi crea un archivio `dist/avventura-<versione>-<target>.zip` con questi file (u
 
 **Pacchetto per il server dell'utente (solo se richiesto).** Stesso contenuto più `config/config.toml` (le sue configurazioni, un profilo per modello) e lo script di avvio con le variabili d'ambiente, con il nome che il suo servizio `systemd` già esegue (controlla con `systemctl cat`, non dedurlo). Va in `dist/privato/avventura-<versione>-x86_64-debian13-SERVER.tar.gz`: contiene chiavi e ID, quindi `dist/privato/` e lo script devono essere esclusi da git.
 
+**Versione, build e icone.** I pacchetti Debian si creano con `strumenti/pacchetto.sh` (opzioni `--versione X.Y.Z`, `--stessa-build`, `--privato CONFIG`): incrementa `motore/BUILD`, esegue i test e, se falliscono, ripristina versione e build; nel pacchetto mette `VERSIONE` e `icone/`. Controlla che `avventura --version` mostri versione e build. Le icone si rigenerano con `python strumenti/icone.py` solo se cambia `avventure.png`. Il contenuto di `dist/privato/` non va mai in git.
+
 ### Passo 6 — Prova con AI reali (facoltativa)
 Per ciascun fornitore cloud (`openai`, `anthropic`, `gemini`) la cui chiave è già impostata (`OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, `GEMINI_API_KEY`), **chiedi all'utente** se vuole usare crediti per una prova; se sì esegui `… prova-ai --profilo <nome> --avventura faro-punta-nera` (se l'avventura esiste, altrimenti senza) e riporta latenza, validità del JSON, token di prompt. Non stampare mai le chiavi. Fornitori senza chiave: salta e dillo.
 

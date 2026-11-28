@@ -9,7 +9,7 @@ use clap::{Args, Parser, Subcommand};
 #[derive(Debug, Parser)]
 #[command(
     name = "avventura",
-    version,
+    version = crate::versione::ESTESA,
     about = "Motore per avventure testuali narrate da un modello AI",
     long_about = "Motore per avventure testuali narrate da un modello AI.\n\
                   Senza sottocomando avvia il gioco (come `avventura gioca`)."

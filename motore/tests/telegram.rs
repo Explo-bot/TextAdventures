@@ -1108,7 +1108,9 @@ fn lingua_dall_app_telegram() {
         assert_eq!(r.corpo["scope"], json!({ "type": "chat", "chat_id": 900 }));
     }
     // Stessi nomi, in inglese, in tutte le lingue; solo per l'amministratore.
-    for nome in ["users", "players", "models"] {
+    for nome in [
+        "users", "players", "allow", "revoke", "models", "model", "state", "raw",
+    ] {
         let voce = format!(r#""command":"{nome}""#);
         assert!(di_chat.iter().all(|r| r.corpo.to_string().contains(&voce)));
         assert!(!comandi.iter().any(|r| r.corpo.to_string().contains(&voce)));
@@ -1259,5 +1261,19 @@ fn registro_dei_giocatori() {
     let s = server.segno();
     server.testo(200, "/players");
     server.messaggio(s, 200, "Comando riservato agli amministratori");
+    bot.ferma();
+}
+
+/// `/info` risponde subito, anche prima di iniziare una partita, con versione e build.
+#[test]
+fn informazioni_sul_programma() {
+    let dir = comune::copia_avventure();
+    let server = ServerFinto::avvia();
+    let bot = avvia_standard(dir.path(), &server);
+    let s = server.segno();
+    server.testo(100, "/info");
+    let r = server.messaggio(s, 100, "(build ").testo();
+    assert!(r.contains(env!("CARGO_PKG_VERSION")), "{r}");
+    assert!(r.contains("github.com/Explo-bot/TextAdventures"), "{r}");
     bot.ferma();
 }

@@ -70,8 +70,8 @@ Per le schermate (menu delle avventure, menu della partita, menu di `/save`, lis
 5. Tabella di tutti i comandi `/…` con gli alias in italiano, francese, spagnolo e tedesco ed esempi.
 6. **Salvare e caricare** (sezione dedicata, con schermate reali):
    - differenza tra salvataggio automatico (`stato.json`, partita in corso) e salvataggi con nome;
-   - `/save`: menu con salvataggio corrente / sovrascrivi esistente / nuovo; `/save NOME`; cos'è il "salvataggio corrente" (`*`);
-   - `/load`: lista dei salvataggi e scelta per numero o nome; `/load NOME`; avviso sui turni non salvati;
+   - `/save`: menu con salvataggio corrente / sovrascrivi esistente / nuovo; `/save NAME`; cos'è il "salvataggio corrente" (`*`);
+   - `/load`: lista dei salvataggi e scelta per numero o nome; `/load NAME`; avviso sui turni non salvati;
    - `/saves`, `/delete`, `/undo`;
    - regole sui nomi;
    - ogni avventura ha i propri salvataggi (stesso nome in avventure diverse = salvataggi diversi);
@@ -87,11 +87,12 @@ Per le schermate (menu delle avventure, menu della partita, menu di `/save`, lis
 Sezione completa e pratica, passo per passo, pensata anche per chi non ha mai creato un bot:
 1. Come funziona: il programma gira sul tuo PC (che deve restare acceso e connesso), i giocatori usano l'app Telegram anche da telefono; non serve aprire porte del router né avere un indirizzo pubblico.
 2. **Creare il bot con @BotFather**: aprire la chat con @BotFather (verificare la spunta ufficiale), `/newbot`, scegliere nome visualizzato e username (deve finire con `bot`), copiare il **token**; consigli facoltativi (`/setdescription`, `/setuserpic`). Avvertenza: il token è una password, chi lo possiede controlla il bot; se trapela, `/revoke` in BotFather.
+   Includi l'icona del progetto (`icone/bot-telegram.jpg`) come foto del profilo con `/setuserpic`; nella Parte II descrivi `/info` e dove si vedono versione e numero di build.
 3. **Impostare il token** come variabile d'ambiente utente `TELEGRAM_BOT_TOKEN` (comando PowerShell e bash) e riaprire il terminale.
 4. **Scegliere chi può giocare**: avviare una volta il bot, scrivergli dal proprio account: risponde con il tuo ID numerico; inserirlo in `utenti_ammessi` (e in `amministratori`); come aggiungere amici (chiedere loro di scrivere al bot e comunicarti l'ID) oppure usare `codice_invito` (`/start <codice>`; non riammette chi è stato revocato; blocco di 15 minuti dopo 5 codici sbagliati); comandi `/users`, `/allow`, `/revoke`, `/players [ID]` (registro degli utenti: nome, ultimo accesso, avventure dalla più recente).
 5. **Scegliere l'AI del bot**: `telegram.profilo` o `--profilo`; con modelli locali lasciare `max_turni_paralleli = 1`, con un servizio in cloud alzarlo (es. 4) tenendo conto dei limiti al minuto del piano; spiegare che il messaggio "Il narratore è occupato con un altro giocatore, sei in coda…" dipende da questo limite; tempi di risposta, messaggio «✍️ Il narratore sta scrivendo…» (che sparisce quando arriva la risposta) e indicatore "sta scrivendo…" in alto nella chat.
 5b. **Lingua nel bot**: al primo messaggio il bot chiede la lingua proponendo quella dell'app Telegram; ogni utente ha la sua; `/language`; comandi del menu "/" nella lingua dell'app per chi la usa in italiano, francese, spagnolo o tedesco, in inglese per gli altri; nomi dei comandi solo in inglese; `users`, `players` e `models` nel menu "/" solo per gli amministratori; `/help` funziona anche fuori dalla partita ed elenca agli amministratori i comandi riservati.
-5c. **Più modelli**: esempio di `config.toml` con più profili e `telegram.modelli`, `/models` e `/model NOME`, scelta valida per tutti e salvata in `partite/telegram/modello.json`, precedenza di `--profilo`/`AVVENTURA_PROFILO`, variabili `AVVENTURA_*` ignorate per i modelli scelti in chat.
+5c. **Più modelli**: esempio di `config.toml` con più profili e `telegram.modelli`, `/models` e `/model NAME`, scelta valida per tutti e salvata in `partite/telegram/modello.json`, precedenza di `--profilo`/`AVVENTURA_PROFILO`, variabili `AVVENTURA_*` ignorate per i modelli scelti in chat.
 6. **Avviare il bot**: `.\gioca-telegram.ps1` (o `avventura telegram`), `--verifica`, cosa compare sul terminale, come fermarlo (Ctrl+C).
 7. **Tenerlo sempre attivo**: `gioca-telegram.ps1 -InstallaAvvioAutomatico` (attività pianificata all'accesso) e rimozione; in alternativa Utilità di pianificazione a mano; Linux con `systemd --user` (file d'esempio). Impostazioni di risparmio energetico di Windows che metterebbero il PC in sospensione.
 8. **Giocare dalla chat**: schermate (descritte o da esecuzione simulata) di `/start`, pulsanti delle avventure e della partita, un'azione, `/save` e `/load` con i pulsanti; elenco dei comandi nel menu "/" di Telegram; cosa succede scrivendo mentre il narratore sta rispondendo; domande che scadono dopo `inattivita_minuti`.

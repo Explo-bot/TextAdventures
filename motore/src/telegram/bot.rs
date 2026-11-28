@@ -518,7 +518,7 @@ impl Bot {
     }
 
     /// Comandi solo per amministratori: `/users`, `/players [ID]`, `/allow ID`,
-    /// `/revoke ID`, `/models`, `/model NOME`.
+    /// `/revoke ID`, `/models`, `/model NAME`.
     /// Restituisce falso se il testo non è uno di questi comandi.
     fn comando_amministratore(&mut self, chat: i64, testo: &str) -> bool {
         let (nome, arg) = testo.split_once(' ').unwrap_or((testo, ""));
@@ -726,10 +726,10 @@ impl Bot {
             }
         }
         testo.push_str(tr!(
-            "\n\n<i>▶ = in uso. Cambia con i pulsanti o con /model NOME: vale per tutti i giocatori.</i>",
+            "\n\n<i>▶ = in uso. Cambia con i pulsanti o con /model NAME: vale per tutti i giocatori.</i>",
             "\n\n<i>▶ = in use. Switch with the buttons or with /model NAME: it applies to all players.</i>",
-            "\n\n<i>▶ = utilisé. Changez avec les boutons ou /model NOM : cela vaut pour tous les joueurs.</i>",
-            "\n\n<i>▶ = en uso. Cambia con los botones o con /model NOMBRE: vale para todos los jugadores.</i>",
+            "\n\n<i>▶ = utilisé. Changez avec les boutons ou /model NAME : cela vaut pour tous les joueurs.</i>",
+            "\n\n<i>▶ = en uso. Cambia con los botones o con /model NAME: vale para todos los jugadores.</i>",
             "\n\n<i>▶ = aktiv. Wechsle mit den Schaltflächen oder /model NAME: gilt für alle Spieler.</i>"
         ));
         (testo, tastiera)
@@ -950,8 +950,8 @@ impl Bot {
     }
 }
 
-/// Menu «/» di un amministratore: i comandi di tutti più quelli di
-/// amministrazione senza argomenti obbligatori.
+/// Menu «/» di un amministratore: i comandi di tutti più tutti quelli di
+/// amministrazione (senza argomento, `/allow` e `/revoke` spiegano l'uso).
 fn comandi_amministratore_menu(lingua: Lingua) -> Vec<(&'static str, String)> {
     let i = lingua as usize;
     let mut voci = comandi::comandi_bot(lingua);
@@ -977,6 +977,26 @@ fn comandi_amministratore_menu(lingua: Lingua) -> Vec<(&'static str, String)> {
             ],
         ),
         (
+            "allow",
+            [
+                "Ammette un utente (/allow ID)",
+                "Allow a user (/allow ID)",
+                "Autorise un utilisateur (/allow ID)",
+                "Autoriza a un usuario (/allow ID)",
+                "Lässt einen Benutzer zu (/allow ID)",
+            ],
+        ),
+        (
+            "revoke",
+            [
+                "Toglie l'accesso (/revoke ID)",
+                "Revoke access (/revoke ID)",
+                "Retire l'accès (/revoke ID)",
+                "Retira el acceso (/revoke ID)",
+                "Entzieht den Zugang (/revoke ID)",
+            ],
+        ),
+        (
             "models",
             [
                 "Modelli AI: elenco e cambio",
@@ -984,6 +1004,36 @@ fn comandi_amministratore_menu(lingua: Lingua) -> Vec<(&'static str, String)> {
                 "Modèles d'IA : liste et changement",
                 "Modelos de IA: lista y cambio",
                 "KI-Modelle: Liste und Wechsel",
+            ],
+        ),
+        (
+            "model",
+            [
+                "Cambia modello (/model NAME)",
+                "Switch model (/model NAME)",
+                "Changer de modèle (/model NAME)",
+                "Cambiar de modelo (/model NAME)",
+                "Modell wechseln (/model NAME)",
+            ],
+        ),
+        (
+            "state",
+            [
+                "Stato interno della partita",
+                "Internal game state",
+                "État interne de la partie",
+                "Estado interno de la partida",
+                "Interner Spielzustand",
+            ],
+        ),
+        (
+            "raw",
+            [
+                "Ultima risposta grezza dell'AI",
+                "Last raw AI reply",
+                "Dernière réponse brute de l'IA",
+                "Última respuesta sin procesar de la IA",
+                "Letzte KI-Rohantwort",
             ],
         ),
     ];
@@ -1078,7 +1128,8 @@ pub fn esegui(dati: DatiBot, opzioni: OpzioniBot) -> Result<()> {
         chiusura_inattive: opzioni.chiusura_inattive,
     });
     registra(&format!(
-        "Bot {nome} avviato · profilo AI: {profilo} ({descrizione_ai})"
+        "Bot {nome} avviato · Avventura {} · profilo AI: {profilo} ({descrizione_ai})",
+        crate::versione::ESTESA
     ));
     registra(&format!(
         "Utenti ammessi: {n_ammessi} · richieste AI parallele: {}",

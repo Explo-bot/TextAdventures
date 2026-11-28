@@ -1,5 +1,7 @@
 # Avventura: AI-narrated text adventures
 
+<p align="center"><img src="icone/avventura-256.png" width="192" alt="Avventura bot icon"></p>
+
 **English** · [Italiano](README.it.md)
 
 **Avventura** is a text adventure engine written in Rust. The game world (rooms, items, puzzles, secrets, win and lose conditions) is described in plain Markdown files. On every turn the player types an action in natural language and an artificial intelligence model acts as the **narrator**, following the adventure's rules. The engine keeps track of the game state (location, inventory, flags), validates the AI's replies and saves everything to disk.
@@ -88,11 +90,11 @@ With a local model no text ever leaves your computer and there is no cost per tu
 
 ## Quick start (Debian 13, x86-64)
 
-1. Download `dist/avventura-0.1.0-x86_64-debian13.tar.gz`, unpack it and install (in your home folder, no root needed):
+1. Download `dist/avventura-0.2.0-x86_64-debian13.tar.gz`, unpack it and install (in your home folder, no root needed):
 
    ```bash
-   tar -xzf avventura-0.1.0-x86_64-debian13.tar.gz
-   cd avventura-0.1.0-x86_64-debian13
+   tar -xzf avventura-0.2.0-x86_64-debian13.tar.gz
+   cd avventura-0.2.0-x86_64-debian13
    ./installa.sh
    ```
 

@@ -26,3 +26,4 @@ pub mod stato;
 pub mod telegram;
 pub mod uscite;
 pub mod validazione_statica;
+pub mod versione;

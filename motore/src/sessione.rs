@@ -36,7 +36,7 @@ pub const URL_PROGETTO: &str = "https://github.com/Explo-bot/TextAdventures";
 /// Avviso mostrato a ogni avvio (e a ogni `/start` del bot): il programma è
 /// open source e il codice è su GitHub.
 pub fn avviso_open_source() -> String {
-    tr!(
+    let avviso = tr!(
         format!(
             "Avventura è un programma open source: il codice è disponibile su GitHub all'indirizzo {URL_PROGETTO}"
         ),
@@ -52,7 +52,8 @@ pub fn avviso_open_source() -> String {
         format!(
             "Avventura ist Open-Source-Software: Der Code ist auf GitHub verfügbar unter {URL_PROGETTO}"
         )
-    )
+    );
+    format!("{avviso}\nAvventura {}", crate::versione::ESTESA)
 }
 
 /// Opzioni di avvio della sessione (`avventura gioca`).
@@ -597,6 +598,7 @@ fn esegui_comando(
             let testo = testo_aiuto(debug) + &canale.aiuto_aggiuntivo();
             canale.mostra(&testo, Stile::Elenco)?
         }
+        Comando::Info => canale.mostra(&crate::versione::testo_info(), Stile::Elenco)?,
         Comando::Inventario => {
             if partita.stato.inventario.is_empty() {
                 canale.mostra(
@@ -728,10 +730,10 @@ fn esegui_comando(
         }
         Comando::Elimina(None) => canale.mostra(
             tr!(
-                "Uso: /delete NOME (l'elenco dei salvataggi si vede con /saves).",
+                "Uso: /delete NAME (l'elenco dei salvataggi si vede con /saves).",
                 "Usage: /delete NAME (/saves shows the list of saves).",
-                "Usage : /delete NOM (/saves affiche la liste des sauvegardes).",
-                "Uso: /delete NOMBRE (/saves muestra la lista de partidas guardadas).",
+                "Usage : /delete NAME (/saves affiche la liste des sauvegardes).",
+                "Uso: /delete NAME (/saves muestra la lista de partidas guardadas).",
                 "Verwendung: /delete NAME (/saves zeigt die Liste der Spielstände)."
             ),
             Stile::Motore,

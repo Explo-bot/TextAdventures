@@ -1,5 +1,7 @@
 # Avventura: avventure testuali narrate da un'AI
 
+<p align="center"><img src="icone/avventura-256.png" width="192" alt="Icona del bot Avventura"></p>
+
 [English](README.md) · **Italiano**
 
 **Avventura** è un motore per avventure testuali scritto in Rust. Il mondo di gioco (stanze, oggetti, enigmi, segreti, condizioni di vittoria e sconfitta) è descritto in semplici file Markdown; a ogni turno il giocatore scrive un'azione in linguaggio naturale e un modello di intelligenza artificiale fa da **narratore**, rispettando le regole dell'avventura. Il motore tiene lo stato della partita (posizione, inventario, flag), valida le risposte dell'AI e salva tutto su disco.
@@ -86,11 +88,11 @@ Con un modello locale nessun testo esce dal computer e non c'è alcun costo per 
 
 ## Avvio rapido (Debian 13, x86-64)
 
-1. Scarica `dist/avventura-0.1.0-x86_64-debian13.tar.gz`, scompattalo e installa (nella tua cartella personale, senza root):
+1. Scarica `dist/avventura-0.2.0-x86_64-debian13.tar.gz`, scompattalo e installa (nella tua cartella personale, senza root):
 
    ```bash
-   tar -xzf avventura-0.1.0-x86_64-debian13.tar.gz
-   cd avventura-0.1.0-x86_64-debian13
+   tar -xzf avventura-0.2.0-x86_64-debian13.tar.gz
+   cd avventura-0.2.0-x86_64-debian13
    ./installa.sh
    ```
 
@@ -121,7 +123,7 @@ Se non conosci il tuo ID, scrivi al bot: ti risponderà con il tuo ID numerico.
 
 Con `/players` un amministratore vede gli utenti registrati e le avventure che hanno giocato.
 
-Nella configurazione puoi definire più modelli (sezioni `[profili.NOME]`): un amministratore li vede con `/models` e cambia quello in uso con `/model NOME`, senza riavviare.
+Nella configurazione puoi definire più modelli (sezioni `[profili.NOME]`): un amministratore li vede con `/models` e cambia quello in uso con `/model NAME`, senza riavviare.
 
 Per impostazione predefinita il bot genera una risposta dell'AI alla volta (`max_turni_paralleli = 1`, giusto per i modelli locali): gli altri giocatori vedono «Il narratore è occupato con un altro giocatore, sei in coda…». Con un modello in cloud alzalo (per esempio a 4).
 

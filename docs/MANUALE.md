@@ -1,6 +1,6 @@
 # Manuale di «Avventura»
 
-Motore per avventure testuali in italiano, narrate da un modello AI. Versione del programma descritta: **0.1.0**.
+Motore per avventure testuali in italiano, narrate da un modello AI. Versione del programma descritta: **0.2.0**.
 
 Questo manuale spiega come **installare** il programma (con ogni fornitore AI: OpenAI, Anthropic, Gemini, Ollama, LM Studio o un modello GGUF caricato dal disco), come **giocare** da terminale, come **giocare tramite Telegram** e come **creare nuove avventure**. È scritto sul programma reale: ogni comando e ogni opzione citati esistono nell'help (`avventura --help`, `avventura <sottocomando> --help`, `/help` in gioco) e le schermate sono copiate da esecuzioni vere, senza i codici colore. Le esecuzioni usano l'AI simulata (`--profilo prova`) e, per Telegram, un server di prova dell'API Bot: dove una narrazione è stata rifinita per somigliare a quella di un'AI vera è dichiarato.
 
@@ -135,7 +135,7 @@ I comandi che iniziano con `/` (`/save`, `/inventory`, `/undo`…) sono gestiti 
 |---|---|---|---|
 | Sistema | Windows 10 o 11 (64 bit) | Debian 13 «trixie» x86-64 (anche Ubuntu 24.04 o più recente) | distribuzione Linux recente, macOS |
 | Shell | PowerShell (già presente) | bash | bash |
-| Pacchetto pronto | sì (`avventura-0.1.0-x86_64-pc-windows-msvc.zip`) | sì (`avventura-0.1.0-x86_64-debian13.tar.gz`) | no: si compila dai sorgenti |
+| Pacchetto pronto | sì (`avventura-0.1.0-x86_64-pc-windows-msvc.zip`) | sì (`avventura-0.2.0-x86_64-debian13.tar.gz`) | no: si compila dai sorgenti |
 | Spazio su disco | circa 10 MB (più i modelli locali, da 2 a decine di GB) | idem | idem |
 | AI in cloud | connessione a internet e una chiave API | idem | idem |
 | AI locale con server | Ollama o LM Studio e un modello scaricato | idem | idem |
@@ -209,13 +209,13 @@ Il motore cerca `avventure\` nella cartella corrente e accanto all'eseguibile, e
 
 **Debian 13 (x86-64)**
 
-Il pacchetto `avventura-0.1.0-x86_64-debian13.tar.gz` contiene l'eseguibile già compilato per Debian 13 «trixie» (64 bit, collegato dinamicamente alla libc di sistema: non servono altre librerie né Rust). Funziona anche su Ubuntu 24.04 o più recente.
+Il pacchetto `avventura-0.2.0-x86_64-debian13.tar.gz` contiene l'eseguibile già compilato per Debian 13 «trixie» (64 bit, collegato dinamicamente alla libc di sistema: non servono altre librerie né Rust). Funziona anche su Ubuntu 24.04 o più recente.
 
 1. Scarica o copia l'archivio sul computer Debian e scompattalo:
 
    ```bash
-   tar -xzf avventura-0.1.0-x86_64-debian13.tar.gz
-   cd avventura-0.1.0-x86_64-debian13
+   tar -xzf avventura-0.2.0-x86_64-debian13.tar.gz
+   cd avventura-0.2.0-x86_64-debian13
    ```
 
    Dentro trovi: `avventura` (l'eseguibile), `avventure/` (le tre avventure di esempio), `config.esempio.toml`, `modelli/LEGGIMI.txt`, `installa.sh`, `gioca.sh`, `gioca-telegram.sh`, `LEGGIMI.txt` e questo manuale (`MANUALE.md`).
@@ -817,7 +817,7 @@ Come leggere l'esito: all'avvio il motore segnala quanti strati sono andati sull
 ### I.10 Verifica dell'installazione
 
 ```powershell
-avventura --version                 # avventura 0.1.0
+avventura --version                 # avventura 0.2.0 (build 1)
 avventura elenca                    # le avventure trovate
 avventura valida                    # controlla tutte le avventure
 avventura profili                   # i profili AI configurati
@@ -877,6 +877,14 @@ Con un modello vero, `prova-ai` riporta anche la latenza, se `json_mode` funzion
 ### I.11 Aggiornare e disinstallare
 
 **Aggiornare.** Scompatta il nuovo pacchetto ed esegui di nuovo `installa.ps1` (o `installa.sh`). L'eseguibile e le avventure del pacchetto vengono sostituiti; `config.toml`, `modelli\` e `partite\` (stati e **salvataggi**) non vengono toccati. Attenzione: se hai **modificato** un'avventura del pacchetto (per esempio il Faro), la reinstallazione la sovrascrive; le avventure con altri nomi restano intatte. Per le tue modifiche usa una copia con un id diverso. Se il nuovo `config.esempio.toml` ha novità, confrontalo con il tuo `config.toml` (l'installatore aggiorna solo l'esempio).
+
+**Quale versione sto usando?** `avventura --version` da terminale, `/info` nel gioco o nel bot: mostrano versione e numero di build (cresce a ogni pacchetto). Nella cartella del pacchetto c'è anche il file `VERSIONE`.
+
+**Aggiornare una cartella già in uso** (per esempio quella di un servizio systemd), anche se il nuovo pacchetto ha un'altra versione nel nome: ferma il bot, estrai **dentro** la cartella esistente e riavvia.
+
+```bash
+tar -xzf avventura-0.2.0-x86_64-debian13.tar.gz --strip-components=1 -C /percorso/della/cartella/in/uso
+```
 
 **Disinstallare.**
 
@@ -1047,13 +1055,14 @@ I comandi iniziano con `/`, hanno nomi **solo in inglese** (in qualunque lingua 
 | `/help` | elenco comandi e suggerimenti | `/help` |
 | `/inventory` | cosa porti con te | `/inventory` |
 | `/exits` | le uscite che puoi usare ora (non quelle nascoste non ancora rivelate) | `/exits` |
-| `/save [NOME]` | salva con un nome (§II.6) | `/save prima-della-scala` |
-| `/load [NOME]` | carica un salvataggio | `/load inizio` |
+| `/save [NAME]` | salva con un nome (§II.6) | `/save prima-della-scala` |
+| `/load [NAME]` | carica un salvataggio | `/load inizio` |
 | `/saves` | elenca i salvataggi di questa avventura | `/saves` |
-| `/delete NOME` | elimina un salvataggio (con conferma) | `/delete inizio` |
+| `/delete NAME` | elimina un salvataggio (con conferma) | `/delete inizio` |
 | `/undo` | torna al turno precedente (anche più volte: fino a 200 passi, attraverso nuove partite e caricamenti) | `/undo` |
 | `/restart` | ricomincia l'avventura (conferma se ci sono progressi non salvati) | `/restart` |
 | `/menu` | torna alla scelta delle avventure | `/menu` |
+| `/info` | versione, numero di build e informazioni sul programma | `/info` |
 | `/language [it\|en\|fr\|es\|de]` | cambia la lingua dell'interfaccia e la ricorda; senza argomento mostra il menu | `/language en` |
 | `/state` | stampa lo stato JSON (solo con `--debug`) | `/state` |
 | `/raw` | stampa l'ultima risposta grezza dell'AI (solo con `--debug`) | `/raw` |
@@ -1069,14 +1078,15 @@ Schermata reale di `/help`:
   /help                       questo elenco
   /inventory                  cosa porti con te
   /exits                      le uscite che puoi usare ora
-  /save [NOME]                salva la partita con un nome
-  /load [NOME]                carica un salvataggio
+  /save [NAME]                salva la partita con un nome
+  /load [NAME]                carica un salvataggio
   /saves                      elenca i salvataggi
-  /delete NOME                elimina un salvataggio
+  /delete NAME                elimina un salvataggio
   /undo                       torna al turno precedente
   /restart                    ricomincia l'avventura
   /menu                       torna alla scelta delle avventure
   /language                   cambia la lingua
+  /info                       informazioni sul programma e versione
   /quit                       esce (la partita resta salvata)
 
   Tutto il resto è un'azione del tuo personaggio, scritta in linguaggio naturale:
@@ -1172,7 +1182,7 @@ Sovrascrivere «cliff-turno-4» (turno 4)? (s/n) s
 Partita salvata in «cliff-turno-4» (turno 5).
 ```
 
-**`/save NOME`** salta il menu: se `NOME` non esiste lo crea subito; se esiste chiede la conferma di sovrascrittura (nessuna conferma se è il salvataggio corrente). Esempi: `/save prima-della-scala`, `/save prima della scala`.
+**`/save NAME`** salta il menu: se `NAME` non esiste lo crea subito; se esiste chiede la conferma di sovrascrittura (nessuna conferma se è il salvataggio corrente). Esempi: `/save prima-della-scala`, `/save prima della scala`.
 
 Il **salvataggio corrente** (contrassegnato da `*`) è quello da cui la partita è stata caricata o in cui è stata salvata l'ultima volta. Si ricorda nello stato (`salvataggio_corrente`), quindi vale anche dopo aver chiuso e riaperto il gioco.
 
@@ -1208,7 +1218,7 @@ Una rimessa stretta e umida che odora di catrame e alghe. […]
 Uscite: ovest.
 ```
 
-**`/load NOME`** carica direttamente (stessa conferma sui progressi non salvati). Se il nome non esiste: «Non esiste un salvataggio «inesistente».» e viene mostrata la lista. Dopo un caricamento l'AI racconta la situazione (`[RIPRESA PARTITA]`). Prima di sostituire la partita in corso, questa viene messa nello storico: puoi tornare indietro con `/undo`.
+**`/load NAME`** carica direttamente (stessa conferma sui progressi non salvati). Se il nome non esiste: «Non esiste un salvataggio «inesistente».» e viene mostrata la lista. Dopo un caricamento l'AI racconta la situazione (`[RIPRESA PARTITA]`). Prima di sostituire la partita in corso, questa viene messa nello storico: puoi tornare indietro con `/undo`.
 
 Senza salvataggi: «Nessun salvataggio per questa avventura. Usa /save per crearne uno.»
 
@@ -1493,7 +1503,7 @@ Il motore può fare da **bot Telegram**: tu (e gli amici che ammetti) giocate sc
 4. Poi chiede l'**username**: 5–32 caratteri (lettere latine, cifre e trattino basso) che **deve finire con `bot`**, per esempio `avventura_di_carlo_bot`. **L'username non si può cambiare in seguito.**
 5. BotFather risponde con il **token**, una stringa del tipo `123456789:AAH…`. **Copialo.**
 
-Consigli facoltativi: `/setdescription` (testo mostrato all'inizio della conversazione, «Cosa può fare questo bot?»), `/setuserpic` (immagine del profilo). Non serve `/setcommands`: il programma registra da solo il menu dei comandi.
+Consigli facoltativi: `/setdescription` (testo mostrato all'inizio della conversazione, «Cosa può fare questo bot?») e l'icona del bot: scrivi `/setuserpic`, scegli il bot e invia come **foto** il file `icone/bot-telegram.jpg` (nel pacchetto e nel repository). Non serve `/setcommands`: il programma registra da solo il menu dei comandi.
 
 > **Il token è una password.** Chi lo possiede controlla il bot. Non scriverlo in `config.toml`, nei repository, nelle chat o nei messaggi. Se trapela, scrivi a BotFather `/revoke` (scegli il bot) per ottenerne uno nuovo e aggiorna la variabile d'ambiente.
 
@@ -1553,10 +1563,10 @@ Comandi degli amministratori (solo per gli ID in `amministratori`):
 | `/allow ID` | ammette un ID (salvato in `partite/telegram/utenti.json`) |
 | `/revoke ID` | toglie l'accesso (un amministratore va tolto da `amministratori` nel config) |
 | `/models` | elenca i modelli AI disponibili, con un pulsante per scegliere ([III.5](#iii5-scegliere-lai-del-bot)) |
-| `/model NOME` | passa al modello indicato, per tutti i giocatori |
+| `/model NAME` | passa al modello indicato, per tutti i giocatori |
 | `/state`, `/raw` | stato JSON e ultima risposta grezza dell'AI, per il debug (gli utenti normali ricevono «Comando riservato agli amministratori.») |
 
-Il menu «/» di Telegram propone `/users`, `/players` e `/models` solo agli amministratori; gli altri comandi di amministrazione si scrivono a mano e sono elencati in fondo a `/help`.
+Il menu «/» di Telegram propone tutti i comandi di amministrazione (`/users`, `/players`, `/allow`, `/revoke`, `/models`, `/model`, `/state`, `/raw`) solo agli amministratori. Un comando scelto dal menu parte senza argomenti: `/allow` e `/revoke` rispondono con la sintassi da usare, `/model` mostra l'elenco dei modelli.
 
 **Chi gioca e a che punto è.** `/players` elenca gli utenti ammessi e chiunque abbia partite salvate (anche se revocato), dal più attivo di recente. Per ciascuno mostra nome e @username, ID, ruolo, primo e ultimo accesso e le avventure dalla più recente: data e ora dell'ultima mossa, stanza raggiunta, turno, punteggio, esito e salvataggi con nome. `/players ID` mostra un solo utente.
 
@@ -1772,7 +1782,7 @@ BOT  Porti con te:
        - una tanica di latta vuota
 ```
 
-**Il menu dei comandi.** Digitando `/` in Telegram compare l'elenco registrato dal programma: `/start` (Scegli un'avventura), `/help`, `/inventory`, `/exits`, `/save`, `/load`, `/saves`, `/delete`, `/undo`, `/restart`, `/menu`, `/quit` (Chiudi la partita). Le descrizioni sono nella lingua dell'app (italiano, francese, spagnolo o tedesco; inglese per le altre). I nomi dei comandi sono gli stessi in tutte le lingue. Nelle chat degli **amministratori** il menu ha in più `/users`, `/players` e `/models`; un amministratore che non aveva mai scritto al bot lo vede dal riavvio successivo.
+**Il menu dei comandi.** Digitando `/` in Telegram compare l'elenco registrato dal programma: `/start` (Scegli un'avventura), `/help`, `/inventory`, `/exits`, `/save`, `/load`, `/saves`, `/delete`, `/undo`, `/restart`, `/menu`, `/info`, `/quit` (Chiudi la partita). Le descrizioni sono nella lingua dell'app (italiano, francese, spagnolo o tedesco; inglese per le altre). I nomi dei comandi sono gli stessi in tutte le lingue. Nelle chat degli **amministratori** il menu ha in più `/users`, `/players` e `/models`; un amministratore che non aveva mai scritto al bot lo vede dal riavvio successivo.
 
 **`/help`** risponde sempre, anche prima di iniziare una partita o mentre è aperto un menu: non avvia e non annulla nulla. Agli amministratori elenca anche i comandi riservati.
 

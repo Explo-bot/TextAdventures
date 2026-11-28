@@ -664,16 +664,17 @@ Iniziano con `/`. I nomi dei comandi sono **solo in inglese**, in tutte le lingu
 | `/help` | Elenco comandi e suggerimenti su come scrivere le azioni. |
 | `/inventory` | Mostra l'inventario (nomi leggibili dal catalogo). |
 | `/exits` | Mostra le uscite visibili e disponibili (non le nascoste non ancora rivelate). |
-| `/save [NOME]` | Salva la partita con un nome (§7.3). |
-| `/load [NOME]` | Carica un salvataggio (§7.3). |
+| `/save [NAME]` | Salva la partita con un nome (§7.3). |
+| `/load [NAME]` | Carica un salvataggio (§7.3). |
 | `/saves` | Elenca i salvataggi dell'avventura corrente. |
-| `/delete NOME` | Elimina un salvataggio (con conferma). |
+| `/delete NAME` | Elimina un salvataggio (con conferma). |
 | `/undo` | Ripristina lo stato del turno precedente dallo storico. |
 | `/restart` | Nuova partita della stessa avventura (con conferma se ci sono progressi non salvati). |
 | `/menu` | Torna al menu di scelta delle avventure (avvisa se ci sono progressi non salvati con nome; la partita in corso resta comunque in `stato.json`). |
 | `/language [it\|en\|fr\|es\|de]` | Cambia la lingua dell'interfaccia e la salva come preferenza (§7.6); senza argomento mostra il menu della lingua. Anche il narratore cambia lingua dal turno successivo (lo dice con un messaggio: "Il narratore risponderà in italiano dal prossimo turno."). Con una lingua non supportata: "Lingua non disponibile: usa /language seguito da en, it, fr, es o de.". |
 | `/state` | Solo con `--debug`: stampa lo stato JSON. |
 | `/raw` | Solo con `--debug`: stampa l'ultima risposta grezza dell'AI. |
+| `/info` | Informazioni sul programma: versione, numero di build, data di compilazione, sistema e indirizzo del codice. Nel bot risponde anche fuori dalla partita e durante i menu. |
 | `/quit` | Esce. La partita in corso è già salvata automaticamente; se ci sono progressi non salvati con nome lo ricorda ("Ultimo /save al turno 5, ora sei al turno 12: vuoi salvare? (s/n/annulla)"; `s` apre il menu di `/save`). |
 
 Comando sconosciuto → "Comando sconosciuto, scrivi /help". Qualsiasi altro input non vuoto è un'azione da inviare all'AI. Input più lunghi di 500 caratteri vengono rifiutati con un messaggio.
@@ -698,7 +699,7 @@ Nelle altre lingue i testi del motore sono tradotti (es. "Unknown command, type 
 - Voce 2: compare solo se esistono salvataggi; mostra la lista numerata (formato di `/load`), chiede numero o nome, poi conferma "Sovrascrivere «nome» (turno 8)? (s/n)".
 - Voce 3: chiede `Nome del salvataggio [ingresso-turno-12]: ` proponendo un nome predefinito (stanza + turno) usato se si preme Invio. Se il nome esiste già chiede se sovrascriverlo. Se il nome non è valido spiega perché e lo richiede.
 
-**`/save NOME`**: se `NOME` non esiste lo crea subito; se esiste chiede conferma di sovrascrittura (nessuna conferma se è il salvataggio corrente).
+**`/save NAME`**: se `NAME` non esiste lo crea subito; se esiste chiede conferma di sovrascrittura (nessuna conferma se è il salvataggio corrente).
 
 Dopo ogni salvataggio: `Partita salvata in «nome» (turno 12).` e aggiornamento di `salvataggio_corrente`.
 
@@ -717,7 +718,7 @@ Dopo ogni salvataggio: `Partita salvata in «nome» (turno 12).` e aggiornamento
 
 Si risponde con il numero o il nome. Se ci sono progressi non salvati: "Hai 7 turni non salvati che andranno persi. Caricare comunque? (s/n)". Dopo il caricamento: `Caricato «nome» (turno 12).` e chiamata `[RIPRESA PARTITA]`.
 
-**`/load NOME`**: carica direttamente (stessa conferma sui progressi non salvati); se il nome non esiste lo dice e mostra la lista.
+**`/load NAME`**: carica direttamente (stessa conferma sui progressi non salvati); se il nome non esiste lo dice e mostra la lista.
 
 Nessun salvataggio: "Nessun salvataggio per questa avventura. Usa /save per crearne uno."
 Una partita conclusa (vittoria/sconfitta) si può salvare e caricare; caricandola il motore mostra il riquadro finale e propone `/restart`, `/load` o `/menu`.
@@ -741,7 +742,7 @@ Con `avventura telegram` tutta l'interazione con il giocatore avviene in una cha
 - API HTTP dei bot Telegram (`https://api.telegram.org/bot<TOKEN>/<metodo>`) con **long polling** (`getUpdates` con `timeout=50`): non servono indirizzi pubblici, port forwarding né certificati. Il timeout HTTP della richiesta di polling deve essere maggiore di 50 s. All'avvio chiamare `deleteWebhook` (un webhook attivo impedisce `getUpdates`).
 - Token del bot letto dalla variabile indicata da `telegram.token_env` (default `TELEGRAM_BOT_TOKEN`); mai nei log (mascherare anche gli URL che lo contengono).
 - L'`offset` dell'ultimo aggiornamento elaborato è salvato in `partite/telegram/offset.json` per non rielaborare messaggi dopo un riavvio.
-- All'avvio registra i comandi con `setMyCommands` (così compaiono nel menu "/" di Telegram) cinque volte: con le descrizioni in inglese per tutti e con `language_code` = `it`, `fr`, `es`, `de` e le descrizioni in quella lingua per chi ha l'app in italiano, francese, spagnolo o tedesco (§7.6). Poi, per ogni ID in `amministratori`, ripete le cinque registrazioni con `scope = {"type": "chat", "chat_id": <id>}` aggiungendo in fondo `users`, `players` e `models` (descrizioni nella lingua): così compaiono nel menu "/" solo agli amministratori. Se la registrazione fallisce (l'amministratore non ha mai scritto al bot) resta un avviso nel log e il bot parte comunque. Poi stampa sul terminale: nome del bot, profilo AI usato, numero di utenti ammessi, "In ascolto… (Ctrl+C per fermare)".
+- All'avvio registra i comandi con `setMyCommands` (così compaiono nel menu "/" di Telegram) cinque volte: con le descrizioni in inglese per tutti e con `language_code` = `it`, `fr`, `es`, `de` e le descrizioni in quella lingua per chi ha l'app in italiano, francese, spagnolo o tedesco (§7.6). Poi, per ogni ID in `amministratori`, ripete le cinque registrazioni con `scope = {"type": "chat", "chat_id": <id>}` aggiungendo in fondo `users`, `players`, `allow`, `revoke`, `models`, `model`, `state` e `raw` (descrizioni nella lingua): così compaiono nel menu "/" solo agli amministratori. Se la registrazione fallisce (l'amministratore non ha mai scritto al bot) resta un avviso nel log e il bot parte comunque. Poi stampa sul terminale: nome del bot, profilo AI usato, numero di utenti ammessi, "In ascolto… (Ctrl+C per fermare)".
 - Errori di rete del polling: backoff 1→2→4…→60 s, senza terminare. Risposte 429 di Telegram: rispettare `retry_after`.
 - `avventura telegram --verifica`: controlla token (`getMe`), configurazione AI e cartelle, poi esce.
 
@@ -760,7 +761,7 @@ Con `avventura telegram` tutta l'interazione con il giocatore avviene in una cha
 **Accesso**
 - Solo gli ID in `utenti_ammessi` (più gli `amministratori`) possono giocare. A chiunque altro il bot risponde soltanto: "Questo bot è privato. Il tuo ID Telegram è 123456789: chiedi al proprietario di aggiungerlo." (così il proprietario scopre facilmente il proprio ID e quello degli amici). Nessun'altra informazione.
 - Se `codice_invito` è impostato, `/start <codice>` aggiunge l'utente agli ammessi, salvando l'elenco aggiornato in `partite/telegram/utenti.json` (unito a `utenti_ammessi` del config; il file config non viene riscritto). Un utente revocato con `/revoke` resta tra i revocati in `utenti.json` (anche se era entrato con il codice): il codice d'invito **non** lo riammette, solo `/allow` di un amministratore. Dopo 5 codici sbagliati di fila un utente è bloccato per 15 minuti (conteggio solo in memoria): nel frattempo nessun codice, nemmeno quello giusto, viene accettato; tutto finisce nel registro del bot.
-- Comandi solo per amministratori (agli altri: "Comando riservato agli amministratori."): `/users` (elenco ammessi), `/players [ID]` (registro degli utenti), `/allow ID`, `/revoke ID`, `/models`, `/model NOME`, `/state` e `/raw` (debug sulla propria sessione).
+- Comandi solo per amministratori (agli altri: "Comando riservato agli amministratori."): `/users` (elenco ammessi), `/players [ID]` (registro degli utenti), `/allow ID`, `/revoke ID`, `/models`, `/model NAME`, `/state` e `/raw` (debug sulla propria sessione).
 - `/players`: per ogni utente ammesso o con partite (anche revocato) mostra nome, cognome e @username, ID, ruolo, primo e ultimo accesso e le avventure giocate dalla più recente con data e ora, stanza, turno, punteggio, esito e salvataggi con nome; utenti ordinati per attività più recente; `/players ID` per uno solo; testo lungo diviso su più messaggi. I dati anagrafici stanno in `partite/telegram/<id>/profilo.json`, aggiornato a ogni messaggio o pulsante di un utente ammesso; per chi non ha ancora il file si usa `getChat`. Di ogni avventura si conosce solo l'ultima partita (`stato.json`) e i salvataggi.
 - Cambio modello: `/models` elenca `[ai]` e i profili (ristretti da `telegram.modelli`) con pulsanti; il cambio vale per tutti i giocatori dalla richiesta AI successiva (anche per `contesto_token`, `max_token`, `max_tentativi`), è salvato in `partite/telegram/modello.json` e ripristinato al riavvio, salvo `--profilo`/`AVVENTURA_PROFILO`. Per i modelli scelti in chat si ignorano le variabili `AVVENTURA_*` che sostituiscono fornitore, modello, URL, chiave e contesto. Un modello non utilizzabile lascia in uso il precedente.
 - I messaggi del bot fuori dalla partita (utente non ammesso, chat di gruppo, messaggio non testuale, "sto ancora scrivendo") usano la lingua dell'utente: preferenza salvata → `AVVENTURA_LINGUA`/`interfaccia.lingua` → lingua dell'app (`from.language_code`) → inglese.
@@ -772,7 +773,7 @@ Con `avventura telegram` tutta l'interazione con il giocatore avviene in una cha
 - Le richieste di testo libero (nome del salvataggio) usano un messaggio con il nome proposto come pulsante e la possibilità di scriverne un altro.
 - `/load` mostra la lista dei salvataggi come pulsanti (nome · turno · stanza · data, `★` sul corrente) più "Annulla"; `/save` mostra i pulsanti "Salva in «corrente»", "Sovrascrivi esistente", "Nuovo salvataggio", "Annulla".
 - Tutti i comandi del §7.2 sono disponibili e registrati in `setMyCommands`. `/quit` qui significa "chiudi la partita" (la sessione torna allo stato iniziale; scrivendo di nuovo si riparte da `/start`). `/menu` torna alla scelta dell'avventura.
-- `/help` risponde sempre con l'elenco dei comandi, anche fuori dalla partita (sessione nuova o chiusa) e mentre è in sospeso un menu o una conferma: non avvia né annulla nulla e la domanda resta valida. Per gli amministratori l'elenco termina con la sezione dei comandi riservati (`/users`, `/players [ID]`, `/allow ID`, `/revoke ID`, `/models`, `/model NOME`).
+- `/help` risponde sempre con l'elenco dei comandi, anche fuori dalla partita (sessione nuova o chiusa) e mentre è in sospeso un menu o una conferma: non avvia né annulla nulla e la domanda resta valida. Per gli amministratori l'elenco termina con la sezione dei comandi riservati (`/users`, `/players [ID]`, `/allow ID`, `/revoke ID`, `/models`, `/model NAME`).
 - Qualsiasi altro testo è un'azione di gioco. Messaggi non testuali (foto, vocali, sticker…) → "Scrivi la tua azione come testo."
 - Formattazione con `parse_mode = HTML` (escape di `<`, `>`, `&` nel testo dell'AI e delle avventure): nome della stanza in grassetto, messaggi del motore in corsivo, riquadro finale di vittoria/sconfitta con emoji sobrie. Messaggi oltre 4.096 caratteri divisi su più messaggi senza spezzare le parole.
 - Nessun colore ANSI, nessuno spinner, nessuna trascrizione su file (le chat sono già la trascrizione).
@@ -800,6 +801,12 @@ Si cambia in qualsiasi momento con `/language` (§7.2) o con l'ultima voce del m
 **Perché l'inglese.** I modelli linguistici sono addestrati soprattutto su testi inglesi: seguono istruzioni e schemi JSON in modo più affidabile in inglese, e a parità di contenuto l'inglese richiede in genere meno token dell'italiano. La differenza è piccola con i grandi modelli in cloud e diventa importante con i modelli locali piccoli (pochi miliardi di parametri).
 
 ---
+
+### Versione e numero di build
+
+- La versione `X.Y.Z` sta in `motore/Cargo.toml`; il numero di build, sempre crescente, in `motore/BUILD`. `motore/build.rs` li rende disponibili al programma con la data di compilazione.
+- Compaiono in `avventura --version`, in `/info`, in fondo a `/help`, nell'avviso di avvio (terminale e `/start`) e nella riga di avvio del bot.
+- I pacchetti Debian si creano con `strumenti/pacchetto.sh` (su Debian 13, anche in WSL): incrementa il build, cambia la versione con `--versione X.Y.Z`, ripristina entrambi se i test falliscono e scrive nel pacchetto il file `VERSIONE`.
 
 ## 8. Architettura del codice
 
@@ -913,3 +920,8 @@ Il finto aggiorna `memoria` concatenando l'ultima azione (troncata).
 - Registro `partite/avventura.log` a rotazione: superati 5 MB diventa `avventura.log.1` (sostituendo il precedente) e se ne apre uno nuovo, anche con il bot sempre attivo. A livello `info` contiene stato e dimensione delle risposte e le misure per diagnosticare lentezze e timeout: per ogni tentativo HTTP i millisecondi fino alle intestazioni, al primo dato del flusso e totali, la pausa più lunga tra due pezzi del flusso, righe e byte ricevuti e il timeout configurato; se la richiesta o il flusso si interrompono, quanto era già arrivato e da quanto tempo non arrivava nulla; per Gemini anche modello, livello di ragionamento, `max_token`, caratteri del prompt, `finishReason`, `blockReason`, token di prompt, di risposta e di ragionamento (`thoughtsTokenCount`) e `modelVersion`. Non contiene i corpi completi (prompt e risposte, quindi anche le azioni dei giocatori), che vengono registrati solo con `--debug`, insieme al testo del flusso ricevuto prima di un'interruzione.
 - Bot Telegram: un errore in una sessione (panic compreso, catturato al confine del thread) non ferma il bot né le altre sessioni; Ctrl+C chiude in modo ordinato (termina i turni in corso entro un limite, salva l'offset).
 - Fornitore `locale`: il modello viene caricato una sola volta e condiviso; con `max_turni_paralleli = 1` nessuna richiesta concorrente.
+
+### Icona del bot
+
+- L'immagine di partenza è `avventure.png` nella radice. `strumenti/icone.py` (Python con Pillow) ne ricava `icone/bot-telegram.jpg` (640×640, foto del profilo del bot) e `icone/avventura-{64,128,256,512}.png` con gli angoli trasparenti; le icone sono nel repository e nel pacchetto Debian (cartella `icone/`).
+- La foto del profilo si imposta a mano in @BotFather con `/setuserpic`: il programma non la cambia.

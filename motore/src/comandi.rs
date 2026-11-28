@@ -11,17 +11,19 @@ pub const LUNGHEZZA_MAX_AZIONE: usize = 500;
 pub enum Comando {
     /// `/help`.
     Aiuto,
+    /// `/info`: programma e versione.
+    Info,
     /// `/inventory`.
     Inventario,
     /// `/exits`.
     Uscite,
-    /// `/save [NOME]`.
+    /// `/save [NAME]`.
     Salva(Option<String>),
-    /// `/load [NOME]`.
+    /// `/load [NAME]`.
     Carica(Option<String>),
     /// `/saves`.
     Salvataggi,
-    /// `/delete NOME`.
+    /// `/delete NAME`.
     Elimina(Option<String>),
     /// `/undo`.
     Annulla,
@@ -114,6 +116,7 @@ pub fn analizza(riga: &str) -> Comando {
     };
     match nome.to_lowercase().as_str() {
         "help" | "?" => Comando::Aiuto,
+        "info" => Comando::Info,
         "inventory" | "inv" => Comando::Inventario,
         "exits" => Comando::Uscite,
         "save" => Comando::Salva(argomento),
@@ -138,7 +141,7 @@ struct RigaAiuto {
     descrizione: [&'static str; 5],
 }
 
-const RIGHE_AIUTO: [RigaAiuto; 12] = [
+const RIGHE_AIUTO: [RigaAiuto; 13] = [
     RigaAiuto {
         comando: "/help",
         descrizione: [
@@ -170,7 +173,7 @@ const RIGHE_AIUTO: [RigaAiuto; 12] = [
         ],
     },
     RigaAiuto {
-        comando: "/save [NOME]",
+        comando: "/save [NAME]",
         descrizione: [
             "salva la partita con un nome",
             "save the game with a name",
@@ -180,7 +183,7 @@ const RIGHE_AIUTO: [RigaAiuto; 12] = [
         ],
     },
     RigaAiuto {
-        comando: "/load [NOME]",
+        comando: "/load [NAME]",
         descrizione: [
             "carica un salvataggio",
             "load a saved game",
@@ -200,7 +203,7 @@ const RIGHE_AIUTO: [RigaAiuto; 12] = [
         ],
     },
     RigaAiuto {
-        comando: "/delete NOME",
+        comando: "/delete NAME",
         descrizione: [
             "elimina un salvataggio",
             "delete a saved game",
@@ -250,6 +253,16 @@ const RIGHE_AIUTO: [RigaAiuto; 12] = [
         ],
     },
     RigaAiuto {
+        comando: "/info",
+        descrizione: [
+            "informazioni sul programma e versione",
+            "about the program and its version",
+            "informations sur le programme et sa version",
+            "información sobre el programa y su versión",
+            "Infos zum Programm und zur Version",
+        ],
+    },
+    RigaAiuto {
         comando: "/quit",
         descrizione: [
             "esce (la partita resta salvata)",
@@ -287,17 +300,16 @@ const RIGHE_AIUTO_DEBUG: [RigaAiuto; 2] = [
 /// Testo di `/help` nella lingua dell'interfaccia.
 pub fn testo_aiuto(debug: bool) -> String {
     let i = crate::lingua::attuale() as usize;
-    // "NOME" nelle righe con argomento, nella lingua dell'interfaccia.
-    let nome = crate::tr!("NOME", "NAME", "NOM", "NOMBRE", "NAME");
     let mut t = format!(
         "\n  {}\n\n",
         crate::tr!("COMANDI", "COMMANDS", "COMMANDES", "COMANDOS", "BEFEHLE")
     );
     let debug_righe: &[RigaAiuto] = if debug { &RIGHE_AIUTO_DEBUG } else { &[] };
     for r in RIGHE_AIUTO.iter().chain(debug_righe) {
-        let comando = r.comando.replace("NOME", nome);
+        let comando = r.comando;
         t.push_str(&format!("  {comando:<28}{}\n", r.descrizione[i]));
     }
+    t.push_str(&format!("\n  Avventura {}\n", crate::versione::ESTESA));
     t.push_str(crate::tr!(
         "\n  Tutto il resto è un'azione del tuo personaggio, scritta in linguaggio naturale:\n\
          \x20 «esamino il tavolo», «apro la porta con la chiave», «vado a nord»,\n\
@@ -373,6 +385,7 @@ mod test {
             ("/help", Comando::Aiuto),
             ("/HELP", Comando::Aiuto),
             ("/?", Comando::Aiuto),
+            ("/info", Comando::Info),
             ("/inventory", Comando::Inventario),
             ("/inv", Comando::Inventario),
             ("/exits", Comando::Uscite),
@@ -469,7 +482,7 @@ mod test {
         );
         assert!(!aiuto.contains("/hilfe") && !aiuto.contains("/speichern"));
         crate::lingua::imposta(crate::lingua::Lingua::Fr);
-        assert!(testo_aiuto(false).contains("/delete NOM "));
+        assert!(testo_aiuto(false).contains("/delete NAME "));
         crate::lingua::imposta(crate::lingua::Lingua::It);
         assert!(testo_aiuto(false).contains("COMANDI"));
     }
@@ -478,7 +491,7 @@ mod test {
     fn comandi_del_bot_in_tutte_le_lingue() {
         use crate::lingua::{Lingua, TUTTE};
         let en = comandi_bot(Lingua::En);
-        assert_eq!(en.len(), 13);
+        assert_eq!(en.len(), 14);
         for l in TUTTE {
             let altra = comandi_bot(l);
             assert!(en.iter().zip(&altra).all(|(a, b)| a.0 == b.0));

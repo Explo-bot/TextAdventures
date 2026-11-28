@@ -257,7 +257,7 @@ fn elenco_e_eliminazione_con_file_danneggiato() {
         out.contains("è danneggiato e non può essere caricato"),
         "{out}"
     );
-    assert!(out.contains("Uso: /delete NOME"), "{out}");
+    assert!(out.contains("Uso: /delete NAME"), "{out}");
     assert!(out.contains("Eliminazione annullata."), "{out}");
     assert!(out.contains("Salvataggio «buono» eliminato."), "{out}");
     assert_eq!(g.elenca().len(), 1);

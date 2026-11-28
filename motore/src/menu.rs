@@ -926,7 +926,7 @@ fn chiedi_nome_nuovo(
     }
 }
 
-/// `/save NOME`: crea subito, o chiede conferma se esiste (non se è il corrente).
+/// `/save NAME`: crea subito, o chiede conferma se esiste (non se è il corrente).
 pub fn salva_con_nome(
     canale: &mut dyn Canale,
     gestore: &GestoreSalvataggi,
