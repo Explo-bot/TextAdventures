@@ -461,7 +461,7 @@ fn utente_non_ammesso() {
     server.foto(555);
     server.testo(555, "/start");
     let s = server.segno();
-    server.testo(100, "/help");
+    server.testo(100, "/start");
     server.messaggio(s, 100, "Benvenuto");
     server.messaggio(s, 100, "https://github.com/Explo-bot/TextAdventures");
     thread::sleep(Duration::from_millis(200));
@@ -1007,7 +1007,7 @@ fn token_mai_visibile() {
                 "description": format!("Unauthorized bot{TOKEN}") }),
     );
     let api = Api::con_base_url(TOKEN, &server.base_url()).unwrap();
-    let errore = bot::prepara(&api).unwrap_err();
+    let errore = bot::prepara(&api, &[]).unwrap_err();
     let testo = format!("{errore:#} {errore:?}");
     assert!(!testo.contains("SEGRETISSIMO"), "{testo}");
     assert!(testo.contains("bot***"), "{testo}");
@@ -1098,6 +1098,20 @@ fn lingua_dall_app_telegram() {
         .into_iter()
         .filter(|r| r.metodo == "setMyCommands")
         .collect();
+    let (di_chat, comandi): (Vec<Richiesta>, Vec<Richiesta>) = comandi
+        .into_iter()
+        .partition(|r| r.corpo.get("scope").is_some());
+    assert_eq!(di_chat.len(), 5, "{di_chat:?}");
+    for r in &di_chat {
+        assert_eq!(r.corpo["scope"], json!({ "type": "chat", "chat_id": 900 }));
+    }
+    assert!(di_chat[0].corpo.to_string().contains(r#""models""#));
+    assert!(di_chat[1].corpo.to_string().contains(r#""modelli""#));
+    assert!(
+        !comandi
+            .iter()
+            .any(|r| r.corpo.to_string().contains("model"))
+    );
     assert_eq!(comandi.len(), 5, "{comandi:?}");
     assert!(comandi[0].corpo.get("language_code").is_none());
     assert!(comandi[0].corpo.to_string().contains("Change language"));
@@ -1157,5 +1171,41 @@ fn modelli_per_amministratori() {
     let s = server.segno();
     server.testo(900, "/model boh");
     server.messaggio(s, 900, "sconosciuto");
+    bot.ferma();
+}
+
+/// `/help` fuori dalla partita e durante un menu mostra i comandi senza avviare
+/// né annullare nulla; quelli di amministrazione solo agli amministratori.
+#[test]
+fn aiuto_fuori_dalla_partita() {
+    let dir = comune::copia_avventure();
+    let server = ServerFinto::avvia();
+    let bot = avvia_standard(dir.path(), &server);
+
+    let s = server.segno();
+    server.testo(100, "/help");
+    server.messaggio(s, 100, "COMANDI");
+    thread::sleep(Duration::from_millis(200));
+    let ricevuti = server.messaggi_a(100);
+    assert_eq!(ricevuti.len(), 1, "{ricevuti:?}");
+    assert!(!ricevuti[0].contains("AMMINISTRAZIONE"), "{ricevuti:?}");
+
+    let s = server.segno();
+    server.testo(900, "/aiuto");
+    let aiuto = server.messaggio(s, 900, "AMMINISTRAZIONE");
+    assert!(aiuto.testo().contains("/modelli"), "{}", aiuto.testo());
+
+    let s = server.segno();
+    server.testo(100, "/start");
+    let menu = server.messaggio(s, 100, "AVVENTURE DISPONIBILI");
+    let s = server.segno();
+    server.testo(100, "/help");
+    server.messaggio(s, 100, "COMANDI");
+    // Il menu è ancora valido.
+    let s = server.segno();
+    server.premi_pulsante(100, &menu, "Mini avventura");
+    server.attendi(s, "editMessageText del menu", |r| {
+        r.metodo == "editMessageText" && r.corpo["message_id"] == json!(menu.message_id())
+    });
     bot.ferma();
 }

@@ -1572,6 +1572,8 @@ Comandi degli amministratori (solo per gli ID in `amministratori`):
 | `/modello NOME` (`/model NOME`) | passa al modello indicato, per tutti i giocatori |
 | `/state`, `/raw` | stato JSON e ultima risposta grezza dell'AI, per il debug (gli utenti normali ricevono «Comando riservato agli amministratori.») |
 
+Il menu «/» di Telegram propone `/modelli` solo agli amministratori; gli altri comandi di amministrazione si scrivono a mano e sono elencati in fondo a `/help`.
+
 ### III.5 Scegliere l'AI del bot
 
 Il bot usa lo stesso meccanismo dei profili del gioco da terminale ([I.4](#i4-configurare-lai-i-concetti)):
@@ -1770,7 +1772,9 @@ BOT  Porti con te:
        - una tanica di latta vuota
 ```
 
-**Il menu dei comandi.** Digitando `/` in Telegram compare l'elenco registrato dal programma: `/start` (Scegli un'avventura), `/help`, `/inventory`, `/exits`, `/save`, `/load`, `/saves`, `/delete`, `/undo`, `/restart`, `/menu`, `/quit` (Chiudi la partita). Le descrizioni sono nella lingua dell'app (italiano, francese, spagnolo o tedesco; inglese per le altre). Gli alias nelle altre lingue (`/inventario`, `/sauver`, `/hilfe`…) funzionano comunque se li scrivi.
+**Il menu dei comandi.** Digitando `/` in Telegram compare l'elenco registrato dal programma: `/start` (Scegli un'avventura), `/help`, `/inventory`, `/exits`, `/save`, `/load`, `/saves`, `/delete`, `/undo`, `/restart`, `/menu`, `/quit` (Chiudi la partita). Le descrizioni sono nella lingua dell'app (italiano, francese, spagnolo o tedesco; inglese per le altre). Gli alias nelle altre lingue (`/inventario`, `/sauver`, `/hilfe`…) funzionano comunque se li scrivi. Nelle chat degli **amministratori** il menu ha in più `/modelli` (`/models` se l'app non è in italiano); un amministratore che non aveva mai scritto al bot lo vede dal riavvio successivo.
+
+**`/help`** risponde sempre, anche prima di iniziare una partita o mentre è aperto un menu: non avvia e non annulla nulla. Agli amministratori elenca anche i comandi riservati.
 
 **Se scrivi mentre il narratore sta rispondendo**, il bot non accumula richieste: risponde «Sto ancora scrivendo la risposta precedente…» e continua il turno in corso.
 

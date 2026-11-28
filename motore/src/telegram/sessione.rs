@@ -31,7 +31,7 @@ use super::modelli::Modelli;
 use super::registra;
 use crate::ai::{ErroreAi, Limiti, Narratore, RichiestaAi, RispostaGrezza};
 use crate::canale::{Canale, Input, RicercaVoce, Stile, Voce, interpreta_riga, trova_voce};
-use crate::comandi::Comando;
+use crate::comandi::{self, Comando};
 use crate::config::Config;
 use crate::lingua::Lingua;
 use crate::sessione::{self, Ambiente, OpzioniGioco};
@@ -290,6 +290,66 @@ pub struct CanaleTelegram {
     segnaposto: Option<i64>,
     /// Il messaggio «sta scrivendo…» è già stato tentato in questa attesa.
     segnaposto_tentato: bool,
+    /// Il giocatore è un amministratore (`/help` elenca anche i suoi comandi).
+    amministratore: bool,
+}
+
+/// Vero se il testo è `/help` o un suo alias.
+fn chiede_aiuto(testo: &str) -> bool {
+    matches!(comandi::analizza(testo), Comando::Aiuto)
+}
+
+/// Comandi riservati agli amministratori, per `/help`.
+fn aiuto_amministratori() -> String {
+    let righe = tr!(
+        [
+            ("/utenti", "elenca gli utenti ammessi"),
+            ("/ammetti ID", "ammette un utente"),
+            ("/revoca ID", "toglie l'accesso a un utente"),
+            ("/modelli", "elenca i modelli AI e permette di cambiarli"),
+            ("/modello NOME", "passa al modello indicato")
+        ],
+        [
+            ("/users", "list the allowed users"),
+            ("/allow ID", "allow a user"),
+            ("/revoke ID", "revoke a user's access"),
+            ("/models", "list the AI models and switch between them"),
+            ("/model NAME", "switch to the given model")
+        ],
+        [
+            ("/users", "liste les utilisateurs autorisés"),
+            ("/allow ID", "autorise un utilisateur"),
+            ("/revoke ID", "retire l'accès à un utilisateur"),
+            ("/models", "liste les modèles d'IA et permet d'en changer"),
+            ("/model NOM", "passe au modèle indiqué")
+        ],
+        [
+            ("/users", "lista los usuarios autorizados"),
+            ("/allow ID", "autoriza a un usuario"),
+            ("/revoke ID", "retira el acceso a un usuario"),
+            ("/models", "lista los modelos de IA y permite cambiarlos"),
+            ("/model NOMBRE", "cambia al modelo indicado")
+        ],
+        [
+            ("/users", "zeigt die zugelassenen Benutzer"),
+            ("/allow ID", "lässt einen Benutzer zu"),
+            ("/revoke ID", "entzieht einem Benutzer den Zugang"),
+            ("/models", "zeigt die KI-Modelle und wechselt sie"),
+            ("/model NAME", "wechselt zum angegebenen Modell")
+        ]
+    );
+    let titolo = tr!(
+        "AMMINISTRAZIONE",
+        "ADMINISTRATION",
+        "ADMINISTRATION",
+        "ADMINISTRACIÓN",
+        "VERWALTUNG"
+    );
+    let mut t = format!("\n  {titolo}\n\n");
+    for (comando, descrizione) in righe {
+        t.push_str(&format!("  {comando:<28}{descrizione}\n"));
+    }
+    t
 }
 
 impl CanaleTelegram {
@@ -304,6 +364,16 @@ impl CanaleTelegram {
             rimandati: VecDeque::new(),
             segnaposto: None,
             segnaposto_tentato: false,
+            amministratore: false,
+        }
+    }
+
+    /// Mostra `/help` fuori dal ciclo di gioco (nessuna partita o domanda in
+    /// sospeso), senza avviare né annullare nulla.
+    fn mostra_aiuto(&mut self) {
+        let testo = comandi::testo_aiuto(self.amministratore) + &self.aiuto_aggiuntivo();
+        if let Err(e) = self.mostra(&testo, Stile::Elenco) {
+            warn!(errore = %e, "aiuto non inviato");
         }
     }
 
@@ -409,6 +479,8 @@ impl CanaleTelegram {
             match self.eventi.recv_timeout(resto) {
                 Err(RecvTimeoutError::Timeout) => return Risposta::Scaduta,
                 Err(RecvTimeoutError::Disconnected) => return Risposta::Chiuso,
+                // `/help` risponde e lascia la domanda in sospeso.
+                Ok(Evento::Testo(t)) if chiede_aiuto(&t) => self.mostra_aiuto(),
                 Ok(Evento::Testo(t)) => return Risposta::Testo(t),
                 Ok(Evento::Callback {
                     id,
@@ -483,6 +555,8 @@ impl CanaleTelegram {
                 },
             };
             match evento {
+                // Fuori dalla partita `/help` non la avvia.
+                Evento::Testo(t) if chiede_aiuto(&t) => self.mostra_aiuto(),
                 Evento::Testo(_) => return true,
                 Evento::Callback { id, message_id, .. } => self.callback_vecchia(&id, message_id),
             }
@@ -813,6 +887,14 @@ impl Canale for CanaleTelegram {
         true
     }
 
+    fn aiuto_aggiuntivo(&self) -> String {
+        if self.amministratore {
+            aiuto_amministratori()
+        } else {
+            String::new()
+        }
+    }
+
     fn attesa(&mut self, _secondi_trascorsi: u64) -> Result<()> {
         // Gli errori degli indicatori non devono interrompere il turno.
         if !self.segnaposto_tentato {
@@ -1013,6 +1095,7 @@ fn ciclo_sessione(
         eventi,
         condiviso.scadenza_domande,
     );
+    canale.amministratore = admin;
     let narratore = NarratoreSessione {
         modelli: Arc::clone(&condiviso.modelli),
         limitatore: Arc::clone(&condiviso.limitatore),
@@ -1031,6 +1114,13 @@ fn ciclo_sessione(
         lingua_rilevata: lingua_app,
         ..Default::default()
     };
+    // Lingua per i messaggi mostrati prima di iniziare (`/help`).
+    if let Some(l) = crate::lingua::preferita(&ambiente.cartella_partite)
+        .or_else(crate::lingua::da_variabile)
+        .or_else(|| Lingua::da_codice(&condiviso.config.interfaccia.lingua))
+    {
+        crate::lingua::imposta(l);
+    }
     while canale.attendi_avvio(condiviso.chiusura_inattive) {
         registra(&format!("utente {utente} · inizio sessione"));
         // Al primo utilizzo chiede la lingua (proponendo quella dell'app) prima

@@ -354,11 +354,13 @@ impl Api {
     }
 
     /// `setMyCommands`; con `lingua` (codice ISO 639-1) i comandi valgono per gli
-    /// utenti con quella lingua nell'app, senza per tutti gli altri.
+    /// utenti con quella lingua nell'app, senza per tutti gli altri. Con `chat`
+    /// valgono solo in quella chat.
     pub fn set_my_commands(
         &self,
         comandi: &[(&str, &str)],
         lingua: Option<&str>,
+        chat: Option<i64>,
     ) -> Risultato<bool> {
         let lista: Vec<Value> = comandi
             .iter()
@@ -367,6 +369,9 @@ impl Api {
         let mut corpo = json!({ "commands": lista });
         if let Some(l) = lingua {
             corpo["language_code"] = json!(l);
+        }
+        if let Some(c) = chat {
+            corpo["scope"] = json!({ "type": "chat", "chat_id": c });
         }
         self.chiama("setMyCommands", &corpo)
     }

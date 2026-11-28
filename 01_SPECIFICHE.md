@@ -741,7 +741,7 @@ Con `avventura telegram` tutta l'interazione con il giocatore avviene in una cha
 - API HTTP dei bot Telegram (`https://api.telegram.org/bot<TOKEN>/<metodo>`) con **long polling** (`getUpdates` con `timeout=50`): non servono indirizzi pubblici, port forwarding né certificati. Il timeout HTTP della richiesta di polling deve essere maggiore di 50 s. All'avvio chiamare `deleteWebhook` (un webhook attivo impedisce `getUpdates`).
 - Token del bot letto dalla variabile indicata da `telegram.token_env` (default `TELEGRAM_BOT_TOKEN`); mai nei log (mascherare anche gli URL che lo contengono).
 - L'`offset` dell'ultimo aggiornamento elaborato è salvato in `partite/telegram/offset.json` per non rielaborare messaggi dopo un riavvio.
-- All'avvio registra i comandi con `setMyCommands` (così compaiono nel menu "/" di Telegram) cinque volte: con le descrizioni in inglese per tutti e con `language_code` = `it`, `fr`, `es`, `de` e le descrizioni in quella lingua per chi ha l'app in italiano, francese, spagnolo o tedesco (§7.6). Poi stampa sul terminale: nome del bot, profilo AI usato, numero di utenti ammessi, "In ascolto… (Ctrl+C per fermare)".
+- All'avvio registra i comandi con `setMyCommands` (così compaiono nel menu "/" di Telegram) cinque volte: con le descrizioni in inglese per tutti e con `language_code` = `it`, `fr`, `es`, `de` e le descrizioni in quella lingua per chi ha l'app in italiano, francese, spagnolo o tedesco (§7.6). Poi, per ogni ID in `amministratori`, ripete le cinque registrazioni con `scope = {"type": "chat", "chat_id": <id>}` aggiungendo in fondo `modelli` (italiano) o `models` (altre lingue): così l'elenco dei modelli compare nel menu "/" solo agli amministratori. Se la registrazione fallisce (l'amministratore non ha mai scritto al bot) resta un avviso nel log e il bot parte comunque. Poi stampa sul terminale: nome del bot, profilo AI usato, numero di utenti ammessi, "In ascolto… (Ctrl+C per fermare)".
 - Errori di rete del polling: backoff 1→2→4…→60 s, senza terminare. Risposte 429 di Telegram: rispettare `retry_after`.
 - `avventura telegram --verifica`: controlla token (`getMe`), configurazione AI e cartelle, poi esce.
 
@@ -771,6 +771,7 @@ Con `avventura telegram` tutta l'interazione con il giocatore avviene in una cha
 - Le richieste di testo libero (nome del salvataggio) usano un messaggio con il nome proposto come pulsante e la possibilità di scriverne un altro.
 - `/load` mostra la lista dei salvataggi come pulsanti (nome · turno · stanza · data, `★` sul corrente) più "Annulla"; `/save` mostra i pulsanti "Salva in «corrente»", "Sovrascrivi esistente", "Nuovo salvataggio", "Annulla".
 - Tutti i comandi del §7.2 sono disponibili (nomi inglesi registrati in `setMyCommands`; gli alias nelle altre lingue funzionano se digitati). `/quit` qui significa "chiudi la partita" (la sessione torna allo stato iniziale; scrivendo di nuovo si riparte da `/start`). `/menu` torna alla scelta dell'avventura.
+- `/help` (e alias) risponde sempre con l'elenco dei comandi, anche fuori dalla partita (sessione nuova o chiusa) e mentre è in sospeso un menu o una conferma: non avvia né annulla nulla e la domanda resta valida. Per gli amministratori l'elenco termina con la sezione dei comandi riservati (`/utenti`, `/ammetti ID`, `/revoca ID`, `/modelli`, `/modello NOME`; nomi inglesi nelle altre lingue).
 - Qualsiasi altro testo è un'azione di gioco. Messaggi non testuali (foto, vocali, sticker…) → "Scrivi la tua azione come testo."
 - Formattazione con `parse_mode = HTML` (escape di `<`, `>`, `&` nel testo dell'AI e delle avventure): nome della stanza in grassetto, messaggi del motore in corsivo, riquadro finale di vittoria/sconfitta con emoji sobrie. Messaggi oltre 4.096 caratteri divisi su più messaggi senza spezzare le parole.
 - Nessun colore ANSI, nessuno spinner, nessuna trascrizione su file (le chat sono già la trascrizione).
@@ -858,11 +859,12 @@ Moduli:
 | `risposta.rs` | Estrazione JSON tollerante, struct `RispostaAi`, validazione §6.5. |
 | `motore.rs` | Ciclo di turno §6.6. |
 | `comandi.rs` | Comandi `/…` con alias in tutte le lingue (§7.2), testo di `/help` e descrizioni per `setMyCommands` da un'unica tabella. |
-| `canale/mod.rs` | Trait `Canale`, tipi `Stile`, `Voce`, `Input`. Il trait ha anche `fn interattivo(&self) -> bool` (vero per il terminale con tastiera e per Telegram): solo allora si chiede la lingua al primo utilizzo. |
+| `canale/mod.rs` | Trait `Canale`, tipi `Stile`, `Voce`, `Input`. Il trait ha anche `fn interattivo(&self) -> bool` (vero per il terminale con tastiera e per Telegram): solo allora si chiede la lingua al primo utilizzo; e `fn aiuto_aggiuntivo(&self) -> String` (righe in fondo a `/help`, vuoto salvo per gli amministratori su Telegram). |
 | `canale/terminale.rs` | Implementazione terminale: rustyline, wrapping, colori, spinner, testo progressivo con cursore animato, trascrizione, input da file (§7.4). |
 | `canale/prova.rs` | Implementazione per i test: input da una lista di righe/scelte, output registrato. |
 | `telegram/api.rs` | Client minimale dell'API Bot (§7.5), gestione 429/`retry_after`, mascheramento del token. |
 | `telegram/bot.rs` | Ciclo di polling, smistamento degli aggiornamenti alle sessioni, accesso, comandi amministratore, offset. |
+| `telegram/modelli.rs` | Catalogo dei modelli, modello in uso condiviso (`RwLock`), cambio a caldo, scelta salvata in `modello.json`. |
 | `telegram/sessione.rs` | Thread per utente e implementazione di `Canale` su Telegram (tastiere inline, editMessageText, divisione messaggi, HTML, messaggio «sta scrivendo…» e typing, scadenza domande). |
 | `sessione.rs` | Una partita in corso per un giocatore: avventura, percorsi (terminale o utente Telegram), stato, ciclo di gioco su un `Canale`. Usata da entrambe le modalità. |
 

@@ -138,6 +138,11 @@ pub trait Canale {
     fn interattivo(&self) -> bool {
         false
     }
+    /// Righe aggiunte in fondo a `/help` (es. comandi degli amministratori del
+    /// bot Telegram); vuoto = nessuna.
+    fn aiuto_aggiuntivo(&self) -> String {
+        String::new()
+    }
     /// Ogni quanto chiamare [`Canale::attesa`].
     fn intervallo_attesa(&self) -> Duration {
         Duration::from_millis(250)

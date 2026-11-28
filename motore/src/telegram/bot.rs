@@ -910,9 +910,22 @@ impl Bot {
     }
 }
 
+/// Menu «/» di un amministratore: i comandi di tutti più l'elenco dei modelli.
+fn comandi_amministratore_menu(lingua: Lingua) -> Vec<(&'static str, String)> {
+    let mut voci = comandi::comandi_bot(lingua);
+    voci.push(match lingua {
+        Lingua::It => ("modelli", "Modelli AI: elenco e cambio".to_string()),
+        Lingua::En => ("models", "AI models: list and switch".to_string()),
+        Lingua::Fr => ("models", "Modèles d'IA : liste et changement".to_string()),
+        Lingua::Es => ("models", "Modelos de IA: lista y cambio".to_string()),
+        Lingua::De => ("models", "KI-Modelle: Liste und Wechsel".to_string()),
+    });
+    voci
+}
+
 /// Primo passo dell'avvio: `getMe`, `deleteWebhook`, `setMyCommands`.
 /// Restituisce il nome del bot (`@username`).
-pub fn prepara(api: &Api) -> Result<String> {
+pub fn prepara(api: &Api, amministratori: &[i64]) -> Result<String> {
     let io = api
         .get_me()
         .context("il token non è valido o Telegram non è raggiungibile (getMe)")?;
@@ -923,9 +936,25 @@ pub fn prepara(api: &Api) -> Result<String> {
         let codice = (lingua != Lingua::En).then(|| lingua.codice());
         let voci = comandi::comandi_bot(lingua);
         let voci: Vec<(&str, &str)> = voci.iter().map(|(c, d)| (*c, d.as_str())).collect();
-        if let Err(e) = api.set_my_commands(&voci, codice) {
+        if let Err(e) = api.set_my_commands(&voci, codice, None) {
             warn!(errore = %e, "setMyCommands non riuscita");
             registra(&format!("avviso: comandi non registrati ({e})"));
+        }
+    }
+    // Nelle chat degli amministratori il menu ha anche l'elenco dei modelli.
+    for &admin in amministratori {
+        for lingua in crate::lingua::TUTTE {
+            let codice = (lingua != Lingua::En).then(|| lingua.codice());
+            let voci = comandi_amministratore_menu(lingua);
+            let voci: Vec<(&str, &str)> = voci.iter().map(|(c, d)| (*c, d.as_str())).collect();
+            // Fallisce se l'amministratore non ha mai scritto al bot.
+            if let Err(e) = api.set_my_commands(&voci, codice, Some(admin)) {
+                warn!(admin, errore = %e, "setMyCommands per l'amministratore non riuscita");
+                registra(&format!(
+                    "avviso: menu dell'amministratore {admin} non registrato ({e})"
+                ));
+                break;
+            }
         }
     }
     Ok(match io.username {
@@ -951,7 +980,7 @@ pub fn esegui(dati: DatiBot, opzioni: OpzioniBot) -> Result<()> {
             cartella_partite.display()
         )
     })?;
-    let nome = prepara(&api)?;
+    let nome = prepara(&api, &config.telegram.amministratori)?;
     let percorso_offset = cartella_partite.join("offset.json");
     let accesso = Accesso::carica(&config, cartella_partite.join("utenti.json"))?;
     let mut offset = carica_offset(&percorso_offset);

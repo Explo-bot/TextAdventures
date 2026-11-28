@@ -593,7 +593,10 @@ fn esegui_comando(
     let titolo = partita.avventura.titolo();
     let gestore = partita.salvataggi();
     match comando {
-        Comando::Aiuto => canale.mostra(&testo_aiuto(debug), Stile::Elenco)?,
+        Comando::Aiuto => {
+            let testo = testo_aiuto(debug) + &canale.aiuto_aggiuntivo();
+            canale.mostra(&testo, Stile::Elenco)?
+        }
         Comando::Inventario => {
             if partita.stato.inventario.is_empty() {
                 canale.mostra(
