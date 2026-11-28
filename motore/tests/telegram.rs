@@ -403,6 +403,8 @@ fn avvia_bot(
         cartella_partite: cartella_tg(dir),
         narratore,
         api: Api::con_base_url(TOKEN, &server.base_url()).unwrap(),
+        timeout: None,
+        profilo_forzato: false,
     };
     let thread = thread::spawn(move || bot::esegui(dati, opzioni));
     BotInProva {
@@ -1110,5 +1112,50 @@ fn lingua_dall_app_telegram() {
             .to_string()
             .contains("Ein Abenteuer wählen")
     );
+    bot.ferma();
+}
+
+/// Comandi sui modelli: solo gli amministratori elencano e cambiano il modello.
+#[test]
+fn modelli_per_amministratori() {
+    let dir = comune::copia_avventure();
+    let server = ServerFinto::avvia();
+    let mut config = config_bot();
+    let mut finto = toml::Table::new();
+    finto.insert("fornitore".into(), "finto".into());
+    config.sorgente.profili.insert("riserva".into(), finto);
+    let bot = avvia_bot(
+        dir.path(),
+        &server,
+        config,
+        Arc::new(NarratoreFinto),
+        Duration::from_secs(30),
+    );
+
+    let s = server.segno();
+    server.testo(100, "/modelli");
+    server.messaggio(s, 100, "Comando riservato agli amministratori.");
+
+    let s = server.segno();
+    server.testo(900, "/modelli");
+    let elenco = server.messaggio(s, 900, "Modelli AI disponibili");
+    assert!(elenco.testo().contains("riserva"), "{}", elenco.testo());
+
+    // Un utente normale non può usare il pulsante.
+    server.premi(100, elenco.message_id(), "mod:1");
+    let s = server.segno();
+    server.premi_pulsante(900, &elenco, "riserva");
+    server.messaggio(s, 900, "Modello in uso: riserva");
+    let salvato = cartella_tg(dir.path()).join("modello.json");
+    let testo = std::fs::read_to_string(&salvato).unwrap();
+    assert!(testo.contains("riserva"), "{testo}");
+
+    let s = server.segno();
+    server.testo(900, "/modello ai");
+    server.messaggio(s, 900, "Modello in uso: ai");
+
+    let s = server.segno();
+    server.testo(900, "/model boh");
+    server.messaggio(s, 900, "sconosciuto");
     bot.ferma();
 }

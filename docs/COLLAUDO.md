@@ -75,3 +75,10 @@ reale di `partite/` non è stato toccato). Server di prova locali su `127.0.0.1`
 - `cargo test --release`: 241 test superati. Attenzione: `config::test::file_di_esempio_valido` legge `../config/config.esempio.toml`, quindi la copia dei sorgenti per la build deve includere anche `config/` (senza, il test fallisce).
 - Installazione dal `.tar.gz` con `HOME` temporanea: `installa.sh` (due volte), file in `partite/` e avventura aggiunta dall'utente conservati, `avventura --version`, `avventura elenca`, partita offline in italiano e menu in inglese con `gioca.sh --offline`, `installa.sh --disinstalla`: tutto corretto.
 - Non provato su un'installazione reale di Debian 13.
+
+## Scelta del modello da Telegram (2026-11-28)
+
+- `/modelli` e `/modello NOME` per gli amministratori, pulsanti compresi; scelta salvata in `partite/telegram/modello.json`.
+- Su Debian 13.5 (WSL): `cargo test --release` tutto superato (170 test della libreria, 15 del bot Telegram), eseguibile 8,5 MB, glibc richiesta fino a 2.38.
+- Estrazione del pacchetto sopra una cartella esistente: `partite/` conservata; `profili` e partita offline funzionanti.
+- Non provato con il bot reale né con i servizi AI reali.

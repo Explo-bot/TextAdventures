@@ -119,6 +119,8 @@ Crea un bot con **@BotFather**, metti il token nella variabile `TELEGRAM_BOT_TOK
 
 Se non conosci il tuo ID, scrivi al bot: ti risponderà con il tuo ID numerico.
 
+Nella configurazione puoi definire più modelli (sezioni `[profili.NOME]`): un amministratore li vede con `/modelli` e cambia quello in uso con `/modello NOME`, senza riavviare.
+
 Per impostazione predefinita il bot genera una risposta dell'AI alla volta (`max_turni_paralleli = 1`, giusto per i modelli locali): gli altri giocatori vedono «Il narratore è occupato con un altro giocatore, sei in coda…». Con un modello in cloud alzalo (per esempio a 4).
 
 ## File di configurazione

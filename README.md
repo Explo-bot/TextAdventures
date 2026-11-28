@@ -121,6 +121,8 @@ Create a bot with **@BotFather**, put its token in the `TELEGRAM_BOT_TOKEN` envi
 
 If you don't know your ID, just message the bot: it will reply with your numeric ID.
 
+The configuration can define several models (`[profili.NAME]` sections): an administrator lists them with `/models` and switches the one in use with `/model NAME`, without restarting.
+
 By default the bot generates one AI reply at a time (`max_turni_paralleli = 1`, right for local models), so other players see "the narrator is busy, you are in the queue…". With a cloud model raise it (for example to 4).
 
 ## Configuration files

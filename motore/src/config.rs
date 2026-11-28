@@ -504,6 +504,9 @@ pub struct ConfigTelegram {
     pub inattivita_minuti: u64,
     /// Profilo AI da usare per il bot.
     pub profilo: Option<String>,
+    /// Modelli che gli amministratori possono scegliere con `/modello`: nomi
+    /// di profili, più `ai` per la sezione `[ai]` (vuoto = tutti).
+    pub modelli: Vec<String>,
 }
 
 impl Default for ConfigTelegram {
@@ -517,6 +520,7 @@ impl Default for ConfigTelegram {
             max_turni_paralleli: 1,
             inattivita_minuti: 30,
             profilo: None,
+            modelli: Vec::new(),
         }
     }
 }
@@ -535,6 +539,7 @@ impl fmt::Debug for ConfigTelegram {
             .field("max_turni_paralleli", &self.max_turni_paralleli)
             .field("inattivita_minuti", &self.inattivita_minuti)
             .field("profilo", &self.profilo)
+            .field("modelli", &self.modelli)
             .finish()
     }
 }

@@ -15,7 +15,7 @@ use tracing::{info, warn};
 
 use crate::ai::flusso::EstrattoreNarrazione;
 use crate::ai::token;
-use crate::ai::{ErroreAi, Messaggio, Narratore, RichiestaAi};
+use crate::ai::{ErroreAi, Limiti, Messaggio, Narratore, RichiestaAi};
 use crate::avventura::Avventura;
 use crate::canale::{Canale, Stile, con_attesa, con_attesa_e_frammenti};
 use crate::config::{Config, ConfigMotore};
@@ -279,9 +279,13 @@ impl<'a> Partita<'a> {
         let narrazione = crate::lingua::attuale();
         let base = prompt::costruisci_messaggi(self.avventura, &self.stato, &azione, narrazione);
         let contesto = prompt::contesto_turno(self.avventura, &self.stato, &azione, narrazione);
-        self.controlla_contesto(&base, canale)?;
+        // Il modello può essere cambiato a partita in corso (bot Telegram).
+        let limiti = narratore
+            .limiti()
+            .unwrap_or_else(|| Limiti::from(&self.config.ai));
+        self.controlla_contesto(&base, limiti, canale)?;
 
-        let max_tentativi = self.config.ai.max_tentativi.max(1);
+        let max_tentativi = limiti.max_tentativi.max(1);
         let mut messaggi = base.clone();
         let mut tentativo = 1;
         let mut ultimi_errori: Vec<String> = Vec::new();
@@ -480,10 +484,11 @@ impl<'a> Partita<'a> {
     fn controlla_contesto(
         &mut self,
         messaggi: &[Messaggio],
+        limiti: Limiti,
         canale: &mut dyn Canale,
     ) -> Result<()> {
-        let contesto = self.config.ai.contesto_token;
-        let stima = token::stima_richiesta(messaggi, self.config.ai.max_token);
+        let contesto = limiti.contesto_token;
+        let stima = token::stima_richiesta(messaggi, limiti.max_token);
         if token::supera_contesto(stima, contesto) {
             let avviso = token::avviso_contesto(stima, contesto);
             warn!(stima, contesto, "{avviso}");

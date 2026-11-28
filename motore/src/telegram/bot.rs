@@ -1,7 +1,7 @@
 //! Il bot Telegram (§7.5): avvio (`getMe`, `deleteWebhook`, `setMyCommands`),
 //! ciclo di long polling con `getUpdates`, smistamento degli aggiornamenti alle
 //! sessioni per utente, controllo degli accessi, comandi amministratore,
-//! persistenza dell'offset e chiusura ordinata.
+//! cambio del modello AI, persistenza dell'offset e chiusura ordinata.
 //!
 //! Il polling gira in un thread a parte che consegna ogni lotto al thread
 //! principale e attende la conferma prima di chiedere il lotto successivo:
@@ -21,7 +21,8 @@ use serde::{Deserialize, Serialize};
 use tracing::{debug, warn};
 
 use super::api::Utente;
-use super::api::{Api, CallbackQuery, Messaggio, Update, escape_html};
+use super::api::{Api, CallbackQuery, Messaggio, Pulsante, Tastiera, Update, escape_html};
+use super::modelli::{Cambio, ErroreCambio, Modelli, Problema};
 use super::registra;
 use super::sessione::{
     Condiviso, Evento, GestoreSessione, Limitatore, scelta_non_valida, sto_scrivendo,
@@ -299,8 +300,12 @@ pub struct DatiBot {
     pub cartella_avventure: PathBuf,
     /// Cartella `partite/telegram`.
     pub cartella_partite: PathBuf,
-    /// Narratore, creato una sola volta.
+    /// Narratore del modello di avvio.
     pub narratore: Arc<dyn Narratore>,
+    /// `--timeout`, applicato anche ai modelli scelti da Telegram.
+    pub timeout: Option<u64>,
+    /// Profilo scelto da riga di comando o ambiente: ignora la scelta salvata.
+    pub profilo_forzato: bool,
     /// Client dell'API.
     pub api: Api,
 }
@@ -319,6 +324,28 @@ pub fn normalizza_comando(testo: &str) -> String {
     } else {
         format!("{primo} {resto}")
     }
+}
+
+/// Prefisso dei `callback_data` dell'elenco dei modelli (le domande di gioco
+/// usano un numero).
+const PREFISSO_MODELLO: &str = "mod:";
+
+/// Vero per `/modelli`, `/modello` e gli equivalenti inglesi.
+fn comando_modelli(testo: &str) -> bool {
+    matches!(
+        testo.split_whitespace().next(),
+        Some("/modelli" | "/modello" | "/models" | "/model")
+    )
+}
+
+fn riservato() -> &'static str {
+    tr!(
+        "Comando riservato agli amministratori.",
+        "Command reserved to administrators.",
+        "Commande réservée aux administrateurs.",
+        "Comando reservado a los administradores.",
+        "Befehl nur für Administratoren."
+    )
 }
 
 /// Codici d'invito sbagliati consentiti prima del blocco.
@@ -471,17 +498,11 @@ impl Bot {
             if admin && self.comando_amministratore(chat, &testo) {
                 return;
             }
-            if !admin && matches!(comandi::analizza(&testo), Comando::Stato | Comando::Grezzo) {
-                self.invia(
-                    chat,
-                    tr!(
-                        "<i>Comando riservato agli amministratori.</i>",
-                        "<i>Command reserved to administrators.</i>",
-                        "<i>Commande réservée aux administrateurs.</i>",
-                        "<i>Comando reservado a los administradores.</i>",
-                        "<i>Befehl nur für Administratoren.</i>"
-                    ),
-                );
+            if !admin
+                && (comando_modelli(&testo)
+                    || matches!(comandi::analizza(&testo), Comando::Stato | Comando::Grezzo))
+            {
+                self.invia(chat, &format!("<i>{}</i>", riservato()));
                 return;
             }
         }
@@ -489,10 +510,21 @@ impl Bot {
     }
 
     /// Comandi solo per amministratori: `/utenti` (`/users`), `/ammetti ID`
-    /// (`/allow`), `/revoca ID` (`/revoke`).
+    /// (`/allow`), `/revoca ID` (`/revoke`), `/modelli` (`/models`),
+    /// `/modello NOME` (`/model`).
     /// Restituisce falso se il testo non è uno di questi comandi.
     fn comando_amministratore(&mut self, chat: i64, testo: &str) -> bool {
         let (nome, arg) = testo.split_once(' ').unwrap_or((testo, ""));
+        if comando_modelli(nome) {
+            match arg.trim() {
+                "" => self.mostra_modelli(chat),
+                scelto => {
+                    let (_, risposta) = self.cambia_modello(scelto);
+                    self.invia(chat, &risposta);
+                }
+            }
+            return true;
+        }
         let id = arg.trim().parse::<i64>();
         let nome = match nome {
             "/users" => "/utenti",
@@ -609,6 +641,164 @@ impl Bot {
         true
     }
 
+    /// Elenco dei modelli con un pulsante per ognuno di quelli utilizzabili.
+    fn elenco_modelli(&self) -> (String, Tastiera) {
+        let mut testo = format!(
+            "<b>{}</b>",
+            tr!(
+                "Modelli AI disponibili",
+                "Available AI models",
+                "Modèles d'IA disponibles",
+                "Modelos de IA disponibles",
+                "Verfügbare KI-Modelle"
+            )
+        );
+        let mut tastiera = Tastiera::new();
+        for (i, v) in self.condiviso.modelli.elenco().iter().enumerate() {
+            let segno = match (v.attivo, v.problema) {
+                (true, _) => "▶",
+                (false, None) => "▫️",
+                (false, Some(_)) => "⛔",
+            };
+            testo.push_str(&format!("\n{segno} <b>{}</b>", escape_html(&v.nome)));
+            if !v.descrizione.is_empty() {
+                testo.push_str(&format!(" — {}", escape_html(&v.descrizione)));
+            }
+            match v.problema {
+                Some(Problema::ChiaveMancante) => testo.push_str(tr!(
+                    " <i>(manca la chiave API)</i>",
+                    " <i>(API key missing)</i>",
+                    " <i>(clé API manquante)</i>",
+                    " <i>(falta la clave API)</i>",
+                    " <i>(API-Schlüssel fehlt)</i>"
+                )),
+                Some(Problema::NonValido) => testo.push_str(tr!(
+                    " <i>(profilo non valido, vedi il log)</i>",
+                    " <i>(invalid profile, see the log)</i>",
+                    " <i>(profil non valide, voir le journal)</i>",
+                    " <i>(perfil no válido, mira el registro)</i>",
+                    " <i>(ungültiges Profil, siehe Protokoll)</i>"
+                )),
+                None if !v.attivo => tastiera.push(vec![Pulsante::nuovo(
+                    v.nome.clone(),
+                    format!("{PREFISSO_MODELLO}{i}"),
+                )]),
+                None => {}
+            }
+        }
+        testo.push_str(tr!(
+            "\n\n<i>▶ = in uso. Cambia con i pulsanti o con /modello NOME: vale per tutti i giocatori.</i>",
+            "\n\n<i>▶ = in use. Switch with the buttons or with /model NAME: it applies to all players.</i>",
+            "\n\n<i>▶ = utilisé. Changez avec les boutons ou /model NOM : cela vaut pour tous les joueurs.</i>",
+            "\n\n<i>▶ = en uso. Cambia con los botones o con /model NOMBRE: vale para todos los jugadores.</i>",
+            "\n\n<i>▶ = aktiv. Wechsle mit den Schaltflächen oder /model NAME: gilt für alle Spieler.</i>"
+        ));
+        (testo, tastiera)
+    }
+
+    fn mostra_modelli(&self, chat: i64) {
+        let (testo, tastiera) = self.elenco_modelli();
+        let tastiera = (!tastiera.is_empty()).then_some(&tastiera);
+        if let Err(e) = self.api.send_message(chat, &testo, true, tastiera) {
+            warn!(chat_id = chat, errore = %e, "elenco dei modelli non inviato");
+        }
+    }
+
+    /// Cambia modello; restituisce l'esito e il messaggio HTML per l'amministratore.
+    fn cambia_modello(&self, nome: &str) -> (bool, String) {
+        match self.condiviso.modelli.cambia(nome) {
+            Ok(Cambio {
+                nome,
+                descrizione,
+                irraggiungibile,
+            }) => {
+                registra(&format!(
+                    "modello cambiato da un amministratore: {nome} ({descrizione})"
+                ));
+                let chi = escape_html(&format!("{nome} ({descrizione})"));
+                let mut t = tr!(
+                    format!("<i>Modello in uso: {chi}, dalla prossima risposta.</i>"),
+                    format!("<i>Model in use: {chi}, from the next reply.</i>"),
+                    format!("<i>Modèle utilisé : {chi}, à partir de la prochaine réponse.</i>"),
+                    format!("<i>Modelo en uso: {chi}, desde la próxima respuesta.</i>"),
+                    format!("<i>Aktives Modell: {chi}, ab der nächsten Antwort.</i>")
+                );
+                if let Some(h) = irraggiungibile {
+                    let h = escape_html(&h);
+                    t.push_str(&tr!(
+                        format!("\n⚠️ <i>Attenzione: il server {h} non risponde.</i>"),
+                        format!("\n⚠️ <i>Warning: the server {h} does not respond.</i>"),
+                        format!("\n⚠️ <i>Attention : le serveur {h} ne répond pas.</i>"),
+                        format!("\n⚠️ <i>Atención: el servidor {h} no responde.</i>"),
+                        format!("\n⚠️ <i>Achtung: Der Server {h} antwortet nicht.</i>")
+                    ));
+                }
+                (true, t)
+            }
+            Err(ErroreCambio::Sconosciuto) => {
+                let n = escape_html(nome);
+                let elenco = escape_html(&self.condiviso.modelli.nomi().join(", "));
+                (
+                    false,
+                    tr!(
+                        format!("<i>Modello «{n}» sconosciuto. Disponibili: {elenco}.</i>"),
+                        format!("<i>Unknown model \"{n}\". Available: {elenco}.</i>"),
+                        format!("<i>Modèle « {n} » inconnu. Disponibles : {elenco}.</i>"),
+                        format!("<i>Modelo «{n}» desconocido. Disponibles: {elenco}.</i>"),
+                        format!("<i>Unbekanntes Modell „{n}“. Verfügbar: {elenco}.</i>")
+                    ),
+                )
+            }
+            Err(ErroreCambio::NonUtilizzabile(motivo)) => {
+                registra(&format!(
+                    "cambio di modello «{nome}» non riuscito: {motivo}"
+                ));
+                let m = escape_html(&motivo);
+                (
+                    false,
+                    tr!(
+                        format!("❗ <i>Modello non cambiato:</i> {m}"),
+                        format!("❗ <i>Model not changed:</i> {m}"),
+                        format!("❗ <i>Modèle non modifié :</i> {m}"),
+                        format!("❗ <i>Modelo sin cambios:</i> {m}"),
+                        format!("❗ <i>Modell nicht geändert:</i> {m}")
+                    ),
+                )
+            }
+        }
+    }
+
+    /// Pulsante dell'elenco dei modelli.
+    fn callback_modello(&self, id: &str, utente: i64, chat: i64, message_id: i64, indice: &str) {
+        if !self.accesso.amministratore(utente) {
+            let _ = self.api.answer_callback_query(id, Some(riservato()));
+            return;
+        }
+        let nome = indice
+            .parse::<usize>()
+            .ok()
+            .and_then(|i| self.condiviso.modelli.nomi().get(i));
+        let Some(nome) = nome else {
+            let _ = self
+                .api
+                .answer_callback_query(id, Some(scelta_non_valida()));
+            return;
+        };
+        let _ = self.api.answer_callback_query(id, None);
+        let (riuscito, risposta) = self.cambia_modello(nome);
+        if riuscito {
+            let (testo, tastiera) = self.elenco_modelli();
+            if let Err(e) = self
+                .api
+                .edit_message_text(chat, message_id, &testo, Some(&tastiera))
+                && !e.non_modificato()
+            {
+                warn!(chat_id = chat, errore = %e, "elenco dei modelli non aggiornato");
+            }
+        }
+        self.invia(chat, &risposta);
+    }
+
     fn gestisci_callback(&mut self, c: CallbackQuery) {
         let app = lingua_app(Some(&c.from));
         lingua::imposta(self.lingua_utente(c.from.id, app));
@@ -629,6 +819,15 @@ impl Bot {
             let _ = self
                 .api
                 .answer_callback_query(&c.id, Some(&messaggio_privato(utente)));
+            return;
+        }
+        // I pulsanti dei modelli non passano dalla sessione di gioco.
+        if let Some(indice) = c
+            .data
+            .as_deref()
+            .and_then(|d| d.strip_prefix(PREFISSO_MODELLO))
+        {
+            self.callback_modello(&c.id, utente, chat, message_id, indice);
             return;
         }
         let attiva = self
@@ -743,6 +942,8 @@ pub fn esegui(dati: DatiBot, opzioni: OpzioniBot) -> Result<()> {
         cartella_partite,
         narratore,
         api,
+        timeout,
+        profilo_forzato,
     } = dati;
     fs::create_dir_all(&cartella_partite).with_context(|| {
         format!(
@@ -755,18 +956,26 @@ pub fn esegui(dati: DatiBot, opzioni: OpzioniBot) -> Result<()> {
     let accesso = Accesso::carica(&config, cartella_partite.join("utenti.json"))?;
     let mut offset = carica_offset(&percorso_offset);
     let n_ammessi = accesso.elenco().len();
-    let profilo = config
+    let modelli = Arc::new(Modelli::nuovo(
+        &config,
+        narratore,
+        cartella_partite.join("modello.json"),
+        timeout,
+        profilo_forzato,
+    )?);
+    let in_uso = modelli.attivo();
+    let profilo = in_uso
         .ai
         .profilo
         .clone()
         .unwrap_or_else(|| "[ai] (predefinito)".into());
-    let descrizione_ai = narratore.descrizione();
+    let descrizione_ai = in_uso.narratore.descrizione();
     let condiviso = Arc::new(Condiviso {
         limitatore: Arc::new(Limitatore::nuovo(config.telegram.max_turni_paralleli)),
         config,
         cartella_avventure,
         cartella_partite,
-        narratore,
+        modelli,
         api: api.clone(),
         scadenza_domande: opzioni.scadenza_domande,
         chiusura_inattive: opzioni.chiusura_inattive,

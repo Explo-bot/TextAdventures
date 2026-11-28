@@ -4,10 +4,12 @@
 //!
 //! - [`api`]: client minimale dell'API Bot (reqwest bloccante, niente async);
 //! - [`sessione`]: thread per utente e implementazione di [`crate::canale::Canale`];
-//! - [`bot`]: polling, smistamento, accesso, comandi amministratore, offset.
+//! - [`bot`]: polling, smistamento, accesso, comandi amministratore, offset;
+//! - [`modelli`]: catalogo dei modelli AI e cambio a caldo.
 
 pub mod api;
 pub mod bot;
+pub mod modelli;
 pub mod sessione;
 
 use tracing::info;

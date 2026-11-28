@@ -382,6 +382,7 @@ cartella_partite = "partite/telegram"     # una sottocartella per utente
 max_turni_paralleli = 1                   # richieste AI contemporanee (1 per modelli locali; 3–4 con un servizio cloud)
 inattivita_minuti = 30                    # dopo questo tempo una domanda in sospeso (menu, conferma) scade
 # profilo = "ollama"                      # facoltativo: profilo AI da usare per il bot
+# modelli = ["gemini", "claude"]          # modelli scelti con /modello (profili, o "ai"); vuoto = tutti
 ```
 
 Ricerca del file: `--config` → `./config.toml` → `./config/config.toml` → cartella dell'eseguibile → valori di default. Se la chiave è richiesta (§5.1) e manca, errore chiaro che spiega come impostarla.
@@ -759,7 +760,8 @@ Con `avventura telegram` tutta l'interazione con il giocatore avviene in una cha
 **Accesso**
 - Solo gli ID in `utenti_ammessi` (più gli `amministratori`) possono giocare. A chiunque altro il bot risponde soltanto: "Questo bot è privato. Il tuo ID Telegram è 123456789: chiedi al proprietario di aggiungerlo." (così il proprietario scopre facilmente il proprio ID e quello degli amici). Nessun'altra informazione.
 - Se `codice_invito` è impostato, `/start <codice>` aggiunge l'utente agli ammessi, salvando l'elenco aggiornato in `partite/telegram/utenti.json` (unito a `utenti_ammessi` del config; il file config non viene riscritto). Un utente revocato con `/revoca` resta tra i revocati in `utenti.json` (anche se era entrato con il codice): il codice d'invito **non** lo riammette, solo `/ammetti` di un amministratore. Dopo 5 codici sbagliati di fila un utente è bloccato per 15 minuti (conteggio solo in memoria): nel frattempo nessun codice, nemmeno quello giusto, viene accettato; tutto finisce nel registro del bot.
-- Comandi solo per amministratori: `/utenti` (`/users`, elenco ammessi), `/ammetti ID` (`/allow`), `/revoca ID` (`/revoke`), `/state` e `/raw` (debug sulla propria sessione).
+- Comandi solo per amministratori: `/utenti` (`/users`, elenco ammessi), `/ammetti ID` (`/allow`), `/revoca ID` (`/revoke`), `/modelli` (`/models`), `/modello NOME` (`/model`), `/state` e `/raw` (debug sulla propria sessione).
+- Cambio modello: `/modelli` elenca `[ai]` e i profili (ristretti da `telegram.modelli`) con pulsanti; il cambio vale per tutti i giocatori dalla richiesta AI successiva (anche per `contesto_token`, `max_token`, `max_tentativi`), è salvato in `partite/telegram/modello.json` e ripristinato al riavvio, salvo `--profilo`/`AVVENTURA_PROFILO`. Per i modelli scelti in chat si ignorano le variabili `AVVENTURA_*` che sostituiscono fornitore, modello, URL, chiave e contesto. Un modello non utilizzabile lascia in uso il precedente.
 - I messaggi del bot fuori dalla partita (utente non ammesso, chat di gruppo, messaggio non testuale, "sto ancora scrivendo") usano la lingua dell'utente: preferenza salvata → `AVVENTURA_LINGUA`/`interfaccia.lingua` → lingua dell'app (`from.language_code`) → inglese.
 
 **Interfaccia in chat**

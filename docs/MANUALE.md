@@ -423,12 +423,13 @@ I **nomi dei modelli** nel file di esempio (`gpt-6-luna`, `claude-sonnet-5-5`, `
 |---|---|---|---|
 | `token_env` | testo | `TELEGRAM_BOT_TOKEN` | variabile d'ambiente con il token del bot (il token non si scrive mai nel file) |
 | `utenti_ammessi` | lista di interi | `[]` | ID numerici Telegram ammessi; vuoto = nessuno |
-| `amministratori` | lista di interi | `[]` | ID che possono usare `/utenti`, `/ammetti`, `/revoca` (in inglese `/users`, `/allow`, `/revoke`), `/state`, `/raw` |
+| `amministratori` | lista di interi | `[]` | ID che possono usare `/utenti`, `/ammetti`, `/revoca`, `/modelli`, `/modello` (in inglese `/users`, `/allow`, `/revoke`, `/models`, `/model`), `/state`, `/raw` |
 | `codice_invito` | testo | — | chi scrive `/start <codice>` viene ammesso |
 | `cartella_partite` | testo | `partite/telegram` | partite dei giocatori Telegram (una sottocartella per utente) |
 | `max_turni_paralleli` | intero | `1` | richieste AI contemporanee (1 per i modelli locali; 3–4 con un servizio cloud). Vedi [III.11](#iii11-più-giocatori-e-lingue-nel-bot) |
 | `inattivita_minuti` | intero | `30` | dopo quanti minuti scade una domanda in sospeso |
 | `profilo` | testo | — | profilo AI da usare per il bot |
+| `modelli` | lista di testi | `[]` | modelli che gli amministratori possono scegliere con `/modello`: nomi di profili, più `ai` per la sezione `[ai]`; vuoto = tutti |
 
 #### Variabili d'ambiente
 
@@ -1567,6 +1568,8 @@ Comandi degli amministratori (solo per gli ID in `amministratori`):
 | `/utenti` (`/users`) | elenca gli ID ammessi (gli amministratori sono segnati) |
 | `/ammetti ID` (`/allow ID`) | ammette un ID (salvato in `partite/telegram/utenti.json`) |
 | `/revoca ID` (`/revoke ID`) | toglie l'accesso (un amministratore va tolto da `amministratori` nel config) |
+| `/modelli` (`/models`) | elenca i modelli AI disponibili, con un pulsante per scegliere ([III.5](#iii5-scegliere-lai-del-bot)) |
+| `/modello NOME` (`/model NOME`) | passa al modello indicato, per tutti i giocatori |
 | `/state`, `/raw` | stato JSON e ultima risposta grezza dell'AI, per il debug (gli utenti normali ricevono «Comando riservato agli amministratori.») |
 
 ### III.5 Scegliere l'AI del bot
@@ -1577,6 +1580,37 @@ Il bot usa lo stesso meccanismo dei profili del gioco da terminale ([I.4](#i4-co
 - Con un **modello locale** (Ollama, LM Studio, GGUF) lascia `max_turni_paralleli = 1`: un solo turno alla volta, gli altri giocatori attendono il loro turno. Con un servizio in cloud puoi alzarlo (per esempio 3–4) se hai più giocatori attivi; vedi [III.11](#iii11-più-giocatori-e-lingue-nel-bot).
 - **Tempi di risposta.** Appena invii un'azione il bot scrive in chat «✍️ _Il narratore sta scrivendo…_» (nella tua lingua) e mantiene l'indicatore «sta scrivendo…» in alto; quando la risposta è pronta il messaggio sparisce e arriva la risposta, con la normale notifica. Il timeout di risposta è quello del profilo (default 900 s; `--timeout` per cambiarlo). Se scade, come da terminale, la risposta non viene applicata e lo stato non cambia.
 - Per il bot con il **fornitore `locale`** serve l'eseguibile con il supporto (`avventura-cuda.exe telegram`).
+
+#### Più modelli, scelti dalla chat
+
+Ogni sezione `[profili.NOME]` di `config.toml` è un modello; nello stesso file puoi avere servizi diversi (Gemini, Claude, OpenAI, LM Studio, Ollama). Le chiavi API restano nelle variabili d'ambiente, una per servizio.
+
+```toml
+[telegram]
+amministratori = [123456789]
+profilo = "gemini-flash"                       # modello di partenza
+modelli = ["gemini-flash", "gemini-lite", "claude"]   # facoltativo: vuoto = tutti
+
+[profili.gemini-flash]
+fornitore = "gemini"
+modello = "gemini-3.8-flash"
+
+[profili.gemini-lite]
+fornitore = "gemini"
+modello = "gemini-3.5-flash-lite"
+
+[profili.claude]
+fornitore = "anthropic"
+modello = "claude-sonnet-5-5"
+```
+
+Un amministratore scrive `/modelli`: il bot mostra l'elenco, segna con ▶ quello in uso e con ⛔ quelli non utilizzabili (per esempio senza chiave API) e offre un pulsante per ciascuno degli altri. In alternativa `/modello gemini-lite`.
+
+- La scelta vale **per tutti i giocatori**, dalla risposta successiva: le partite in corso continuano.
+- La scelta è salvata in `partite/telegram/modello.json` e resta dopo il riavvio, anche rispetto a `profilo` in `[telegram]`. Se invece avvii con `--profilo` o `AVVENTURA_PROFILO`, vale quello indicato. Per dimenticare la scelta cancella il file.
+- Le variabili `AVVENTURA_MODELLO`, `AVVENTURA_FORNITORE`, `AVVENTURA_BASE_URL`, `AVVENTURA_API_KEY`, `AVVENTURA_CONTESTO` e `AVVENTURA_MODELLO_GGUF` valgono solo per il modello di partenza, non per quelli scelti dalla chat.
+- Se il server del modello scelto non risponde (per esempio LM Studio spento) il bot lo segnala. LM Studio o Ollama su un altro PC richiedono `base_url` con l'indirizzo di quel PC.
+- Le chiavi API si leggono all'avvio: dopo averne aggiunta una, o dopo aver modificato `config.toml`, riavvia il bot.
 
 ### III.6 Avviare il bot
 

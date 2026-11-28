@@ -402,10 +402,8 @@ fn telegram(arg: ArgTelegram) -> Result<ExitCode> {
     let ambiente = |k: &str| std::env::var(k).ok();
     let mut config = carica_config(arg.config.clone(), arg.timeout, arg.profilo.clone())?;
     // Profilo del bot (`telegram.profilo`) se non ne è stato scelto uno da CLI o ambiente.
-    if arg.profilo.is_none()
-        && ambiente("AVVENTURA_PROFILO").is_none()
-        && let Some(p) = config.telegram.profilo.clone()
-    {
+    let profilo_forzato = profili::profilo_scelto(arg.profilo.as_deref(), &ambiente).is_some();
+    if !profilo_forzato && let Some(p) = config.telegram.profilo.clone() {
         config.ai = config
             .risolvi_ai(Some(&p), arg.timeout, &ambiente)
             .with_context(|| format!("profilo «{p}» indicato in [telegram] non valido"))?;
@@ -455,6 +453,8 @@ fn telegram(arg: ArgTelegram) -> Result<ExitCode> {
             cartella_partite: partite_tg,
             narratore,
             api,
+            timeout: arg.timeout,
+            profilo_forzato,
         },
         opzioni,
     )?;

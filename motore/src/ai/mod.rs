@@ -198,6 +198,27 @@ pub enum ErroreAi {
     Configurazione(String),
 }
 
+/// Valori della configurazione AI che il motore applica a ogni turno.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Limiti {
+    /// Tentativi totali per turno.
+    pub max_tentativi: u32,
+    /// Dimensione del contesto del modello (0 = nessun controllo).
+    pub contesto_token: u32,
+    /// Token massimi della risposta.
+    pub max_token: u32,
+}
+
+impl From<&ConfigAi> for Limiti {
+    fn from(ai: &ConfigAi) -> Self {
+        Limiti {
+            max_tentativi: ai.max_tentativi,
+            contesto_token: ai.contesto_token,
+            max_token: ai.max_token,
+        }
+    }
+}
+
 /// Un narratore: riceve i messaggi e restituisce il testo della risposta.
 pub trait Narratore: Send + Sync {
     /// Esegue una richiesta (bloccante).
@@ -217,6 +238,12 @@ pub trait Narratore: Send + Sync {
 
     /// Descrizione breve (fornitore e modello) per log e diagnostica.
     fn descrizione(&self) -> String;
+
+    /// Limiti del modello in uso, se il narratore può cambiare modello durante
+    /// la partita (None = valgono quelli della configurazione).
+    fn limiti(&self) -> Option<Limiti> {
+        None
+    }
 
     /// Stato del JSON garantito dopo le richieste (None se non applicabile).
     fn json_mode_attivo(&self) -> Option<bool> {

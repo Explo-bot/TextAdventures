@@ -15,3 +15,12 @@ modelli/
 *.gguf
 # Appunti personali con chiavi API
 docs/ApiKeyVari.txt
+
+# Script di avvio personale con chiavi API e token
+avvia-bot.sh
+
+# Pacchetto del server con configurazione e chiavi, script e servizio personali
+dist/privato/
+avvia.sh
+avvio.sh
+avventura.service

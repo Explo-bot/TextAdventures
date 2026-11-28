@@ -27,8 +27,9 @@ use anyhow::{Result, anyhow};
 use tracing::{error, warn};
 
 use super::api::{Api, LUNGHEZZA_MAX_MESSAGGIO, Pulsante, Tastiera, dividi_testo, escape_html};
+use super::modelli::Modelli;
 use super::registra;
-use crate::ai::{ErroreAi, Narratore, RichiestaAi, RispostaGrezza};
+use crate::ai::{ErroreAi, Limiti, Narratore, RichiestaAi, RispostaGrezza};
 use crate::canale::{Canale, Input, RicercaVoce, Stile, Voce, interpreta_riga, trova_voce};
 use crate::comandi::Comando;
 use crate::config::Config;
@@ -178,10 +179,10 @@ impl Drop for Libera<'_> {
     }
 }
 
-/// Avvolge il narratore condiviso: passa dal limitatore globale, segnala al
+/// Avvolge il modello in uso: passa dal limitatore globale, segnala al
 /// thread di smistamento che un turno è in corso e registra la durata.
 pub struct NarratoreSessione {
-    interno: Arc<dyn Narratore>,
+    modelli: Arc<Modelli>,
     limitatore: Arc<Limitatore>,
     occupato: Arc<AtomicBool>,
     api: Api,
@@ -225,7 +226,8 @@ impl Narratore for NarratoreSessione {
             }
         });
         let inizio = Instant::now();
-        let esito = self.interno.turno(richiesta);
+        // Il modello si legge dopo l'attesa in coda: vale l'ultima scelta.
+        let esito = self.modelli.attivo().narratore.turno(richiesta);
         let (avventura, turno) = avventura_e_turno(richiesta);
         let durata = inizio.elapsed().as_secs_f64();
         match &esito {
@@ -242,15 +244,19 @@ impl Narratore for NarratoreSessione {
     }
 
     fn descrizione(&self) -> String {
-        self.interno.descrizione()
+        self.modelli.attivo().narratore.descrizione()
+    }
+
+    fn limiti(&self) -> Option<Limiti> {
+        Some(self.modelli.attivo().limiti())
     }
 
     fn json_mode_attivo(&self) -> Option<bool> {
-        self.interno.json_mode_attivo()
+        self.modelli.attivo().narratore.json_mode_attivo()
     }
 
     fn diagnostica(&self) -> Vec<String> {
-        self.interno.diagnostica()
+        self.modelli.attivo().narratore.diagnostica()
     }
 }
 
@@ -851,8 +857,8 @@ pub struct Condiviso {
     pub cartella_avventure: PathBuf,
     /// `partite/telegram`: una sottocartella per utente.
     pub cartella_partite: PathBuf,
-    /// Narratore creato una sola volta.
-    pub narratore: Arc<dyn Narratore>,
+    /// Modelli AI disponibili e modello in uso.
+    pub modelli: Arc<Modelli>,
     /// Limitatore delle richieste AI parallele.
     pub limitatore: Arc<Limitatore>,
     /// Client dell'API.
@@ -1008,7 +1014,7 @@ fn ciclo_sessione(
         condiviso.scadenza_domande,
     );
     let narratore = NarratoreSessione {
-        interno: Arc::clone(&condiviso.narratore),
+        modelli: Arc::clone(&condiviso.modelli),
         limitatore: Arc::clone(&condiviso.limitatore),
         occupato,
         api: condiviso.api.clone(),
