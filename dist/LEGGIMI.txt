@@ -23,7 +23,8 @@ AVVENTURA — motore per avventure testuali narrate da un modello AI
    /language la cambia, /help elenca i comandi (/save, /load, /saves, /quit...).
 5. Bot Telegram: crea il bot con @BotFather, imposta TELEGRAM_BOT_TOKEN, poi
    avventura telegram --verifica   e   avventura telegram
-   Gli amministratori vedono i modelli con /modelli e cambiano con /modello NOME.
+   Gli amministratori vedono i modelli con /models e cambiano con /model NOME;
+   con /players vedono gli utenti e le avventure giocate. Comandi solo in inglese.
 6. Controlla un'avventura scritta da te:   avventura valida --avventura <id>
 Scorciatoie: gioca.bat / gioca.ps1 / gioca.sh (opzioni: -Avventura, -Carica, -Nuova, -Profilo, -Offline, -Lingua it|en|fr|es|de);
 bot Telegram: gioca-telegram.ps1 / gioca-telegram.sh (-Verifica, -InstallaAvvioAutomatico solo su Windows);

@@ -138,9 +138,9 @@ fn save_con_nome_e_conferma_di_sovrascrittura() {
         d,
         &opzioni("mini", true),
         &[
-            "/salva Primo",
+            "/save Primo",
             "guarda",
-            "/salva primo", // è il corrente: nessuna conferma
+            "/save primo", // è il corrente: nessuna conferma
             "/save altro",
             "/save PRIMO", // esiste e non è il corrente: conferma
             "n",
@@ -190,9 +190,9 @@ fn load_per_numero_e_per_nome_con_conferma_dei_progressi() {
             "/load",
             "inizio",
             "s",
-            "/inventario",
-            "/carica ATRIO",
-            "/inventario",
+            "/inventory",
+            "/load ATRIO",
+            "/inventory",
             "/load nessuno",
             "q",
             "/quit",
@@ -242,9 +242,9 @@ fn elenco_e_eliminazione_con_file_danneggiato() {
             "/delete",
             "/delete buono",
             "n",
-            "/elimina buono",
+            "/delete buono",
             "s",
-            "/salvataggi",
+            "/saves",
             "/quit",
         ],
     );
@@ -275,16 +275,16 @@ fn undo_torna_indietro_anche_dopo_un_load() {
             "/save presa",
             "vai a nord", // turno 3, atrio
             "/undo",      // torna al turno 2, cortile
-            "/inventario",
+            "/inventory",
             "vai a nord",
             "guarda", // turno 4
             "/load presa",
-            "s",        // torna al turno 2
-            "/annulla", // annulla il load: turno 4
-            "/annulla",
-            "/annulla",
-            "/annulla",
-            "/annulla",
+            "s",     // torna al turno 2
+            "/undo", // annulla il load: turno 4
+            "/undo",
+            "/undo",
+            "/undo",
+            "/undo",
             "/undo",
             "/quit",
         ],
@@ -381,13 +381,13 @@ fn comandi_vari() {
         &[
             "/help",
             "/volo",
-            "/stato",
+            "/state",
             &"x".repeat(501),
-            "/uscite",
+            "/exits",
             "/quit",
         ],
     );
-    assert!(out.contains("/inventory, /inventario"), "{out}");
+    assert!(out.contains("/inventory"), "{out}");
     assert!(out.contains("Comando sconosciuto, scrivi /help"), "{out}");
     assert!(out.contains("solo avviando il gioco con --debug"), "{out}");
     assert!(out.contains("Azione troppo lunga (501 caratteri"), "{out}");
@@ -398,7 +398,7 @@ fn comandi_vari() {
 
     let config = comune::config_finta();
     let ambiente = comune::ambiente(dir.path(), &config);
-    let mut console = CanaleProva::nuovo(&["1", "/stato", "/grezzo", "/quit"]);
+    let mut console = CanaleProva::nuovo(&["1", "/state", "/raw", "/quit"]);
     let debug = OpzioniGioco {
         debug: true,
         ..opzioni("mini", false)

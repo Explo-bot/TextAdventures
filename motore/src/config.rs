@@ -504,7 +504,7 @@ pub struct ConfigTelegram {
     pub inattivita_minuti: u64,
     /// Profilo AI da usare per il bot.
     pub profilo: Option<String>,
-    /// Modelli che gli amministratori possono scegliere con `/modello`: nomi
+    /// Modelli che gli amministratori possono scegliere con `/model`: nomi
     /// di profili, più `ai` per la sezione `[ai]` (vuoto = tutti).
     pub modelli: Vec<String>,
 }

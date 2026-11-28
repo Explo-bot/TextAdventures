@@ -423,13 +423,13 @@ I **nomi dei modelli** nel file di esempio (`gpt-6-luna`, `claude-sonnet-5-5`, `
 |---|---|---|---|
 | `token_env` | testo | `TELEGRAM_BOT_TOKEN` | variabile d'ambiente con il token del bot (il token non si scrive mai nel file) |
 | `utenti_ammessi` | lista di interi | `[]` | ID numerici Telegram ammessi; vuoto = nessuno |
-| `amministratori` | lista di interi | `[]` | ID che possono usare `/utenti`, `/ammetti`, `/revoca`, `/modelli`, `/modello` (in inglese `/users`, `/allow`, `/revoke`, `/models`, `/model`), `/state`, `/raw` |
+| `amministratori` | lista di interi | `[]` | ID che possono usare `/users`, `/allow`, `/revoke`, `/models`, `/model` (in inglese `/users`, `/allow`, `/revoke`, `/models`, `/model`), `/state`, `/raw` |
 | `codice_invito` | testo | — | chi scrive `/start <codice>` viene ammesso |
 | `cartella_partite` | testo | `partite/telegram` | partite dei giocatori Telegram (una sottocartella per utente) |
 | `max_turni_paralleli` | intero | `1` | richieste AI contemporanee (1 per i modelli locali; 3–4 con un servizio cloud). Vedi [III.11](#iii11-più-giocatori-e-lingue-nel-bot) |
 | `inattivita_minuti` | intero | `30` | dopo quanti minuti scade una domanda in sospeso |
 | `profilo` | testo | — | profilo AI da usare per il bot |
-| `modelli` | lista di testi | `[]` | modelli che gli amministratori possono scegliere con `/modello`: nomi di profili, più `ai` per la sezione `[ai]`; vuoto = tutti |
+| `modelli` | lista di testi | `[]` | modelli che gli amministratori possono scegliere con `/model`: nomi di profili, più `ai` per la sezione `[ai]`; vuoto = tutti |
 
 #### Variabili d'ambiente
 
@@ -1040,57 +1040,57 @@ Il testo progressivo funziona con tutti i fornitori (con l'AI simulata il testo 
 
 ### II.5 Tutti i comandi
 
-I comandi iniziano con `/`, hanno un nome inglese e un alias in ciascuna delle altre lingue (italiano, francese, spagnolo, tedesco: tutti funzionano qualunque sia la lingua scelta), non distinguono maiuscole/minuscole e **non chiamano l'AI**. La tabella riporta gli alias italiani; quelli nelle altre lingue sono in [II.13](#ii13-lingua).
+I comandi iniziano con `/`, hanno nomi **solo in inglese** (in qualunque lingua dell'interfaccia), non distinguono maiuscole/minuscole e **non chiamano l'AI**.
 
-| Comando | Alias | Effetto | Esempio |
-|---|---|---|---|
-| `/help` | `/aiuto` | elenco comandi e suggerimenti | `/aiuto` |
-| `/inventory` | `/inventario` | cosa porti con te | `/inventario` |
-| `/exits` | `/uscite` | le uscite che puoi usare ora (non quelle nascoste non ancora rivelate) | `/uscite` |
-| `/save [NOME]` | `/salva` | salva con un nome (§II.6) | `/save prima-della-scala` |
-| `/load [NOME]` | `/carica` | carica un salvataggio | `/carica inizio` |
-| `/saves` | `/salvataggi` | elenca i salvataggi di questa avventura | `/saves` |
-| `/delete NOME` | `/elimina` | elimina un salvataggio (con conferma) | `/elimina inizio` |
-| `/undo` | `/annulla` | torna al turno precedente (anche più volte: fino a 200 passi, attraverso nuove partite e caricamenti) | `/annulla` |
-| `/restart` | `/ricomincia` | ricomincia l'avventura (conferma se ci sono progressi non salvati) | `/ricomincia` |
-| `/menu` | — | torna alla scelta delle avventure | `/menu` |
-| `/language [it\|en\|fr\|es\|de]` | `/lingua`, `/lang` | cambia la lingua dell'interfaccia e la ricorda; senza argomento mostra il menu | `/lingua en` |
-| `/state` | `/stato` | stampa lo stato JSON (solo con `--debug`) | `/stato` |
-| `/raw` | `/grezzo` | stampa l'ultima risposta grezza dell'AI (solo con `--debug`) | `/grezzo` |
-| `/quit` | `/esci` | esce | `/esci` |
+| Comando | Effetto | Esempio |
+|---|---|---|
+| `/help` | elenco comandi e suggerimenti | `/help` |
+| `/inventory` | cosa porti con te | `/inventory` |
+| `/exits` | le uscite che puoi usare ora (non quelle nascoste non ancora rivelate) | `/exits` |
+| `/save [NOME]` | salva con un nome (§II.6) | `/save prima-della-scala` |
+| `/load [NOME]` | carica un salvataggio | `/load inizio` |
+| `/saves` | elenca i salvataggi di questa avventura | `/saves` |
+| `/delete NOME` | elimina un salvataggio (con conferma) | `/delete inizio` |
+| `/undo` | torna al turno precedente (anche più volte: fino a 200 passi, attraverso nuove partite e caricamenti) | `/undo` |
+| `/restart` | ricomincia l'avventura (conferma se ci sono progressi non salvati) | `/restart` |
+| `/menu` | torna alla scelta delle avventure | `/menu` |
+| `/language [it\|en\|fr\|es\|de]` | cambia la lingua dell'interfaccia e la ricorda; senza argomento mostra il menu | `/language en` |
+| `/state` | stampa lo stato JSON (solo con `--debug`) | `/state` |
+| `/raw` | stampa l'ultima risposta grezza dell'AI (solo con `--debug`) | `/raw` |
+| `/quit` | esce | `/quit` |
 
-Sono accettate anche le abbreviazioni `/?` (aiuto), `/inv` (inventario) e `/exit` (esci). Un comando sconosciuto dà «Comando sconosciuto, scrivi /help».
+Sono accettate anche le abbreviazioni `/?` (help), `/inv` (inventory), `/lang` (language) e `/exit` (quit). Un comando sconosciuto dà «Comando sconosciuto, scrivi /help».
 
 Schermata reale di `/help`:
 
 ```
   COMANDI
 
-  /help, /aiuto               questo elenco
-  /inventory, /inventario     cosa porti con te
-  /exits, /uscite             le uscite che puoi usare ora
-  /save [NOME], /salva        salva la partita con un nome
-  /load [NOME], /carica       carica un salvataggio
-  /saves, /salvataggi         elenca i salvataggi
-  /delete NOME, /elimina      elimina un salvataggio
-  /undo, /annulla             torna al turno precedente
-  /restart, /ricomincia       ricomincia l'avventura
+  /help                       questo elenco
+  /inventory                  cosa porti con te
+  /exits                      le uscite che puoi usare ora
+  /save [NOME]                salva la partita con un nome
+  /load [NOME]                carica un salvataggio
+  /saves                      elenca i salvataggi
+  /delete NOME                elimina un salvataggio
+  /undo                       torna al turno precedente
+  /restart                    ricomincia l'avventura
   /menu                       torna alla scelta delle avventure
-  /language, /lingua          cambia la lingua
-  /quit, /esci                esce (la partita resta salvata)
+  /language                   cambia la lingua
+  /quit                       esce (la partita resta salvata)
 
   Tutto il resto è un'azione del tuo personaggio, scritta in linguaggio naturale:
   «esamino il tavolo», «apro la porta con la chiave», «vado a nord»,
   «chiedo al guardiano dove porta la scala». Frasi brevi e concrete funzionano meglio.
 ```
 
-Esempi di `/inventario` e `/uscite`:
+Esempi di `/inventory` e `/exits`:
 
 ```
-> /inventario
+> /inventory
 Porti con te:
   - una tanica di latta vuota
-> /uscite
+> /exits
 Uscite disponibili:
   - ovest: La scogliera sotto il faro — la porta che sbatte, verso il sentiero
 ```
@@ -1172,7 +1172,7 @@ Sovrascrivere «cliff-turno-4» (turno 4)? (s/n) s
 Partita salvata in «cliff-turno-4» (turno 5).
 ```
 
-**`/save NOME`** salta il menu: se `NOME` non esiste lo crea subito; se esiste chiede la conferma di sovrascrittura (nessuna conferma se è il salvataggio corrente). Esempi: `/save prima-della-scala`, `/salva prima della scala`.
+**`/save NOME`** salta il menu: se `NOME` non esiste lo crea subito; se esiste chiede la conferma di sovrascrittura (nessuna conferma se è il salvataggio corrente). Esempi: `/save prima-della-scala`, `/save prima della scala`.
 
 Il **salvataggio corrente** (contrassegnato da `*`) è quello da cui la partita è stata caricata o in cui è stata salvata l'ultima volta. Si ricorda nello stato (`salvataggio_corrente`), quindi vale anche dopo aver chiuso e riaperto il gioco.
 
@@ -1357,7 +1357,7 @@ parete, una tanica di latta. Non c'è tempo da perdere. Uscite: ovest.
 Afferri la tanica per il manico: è di latta, vuota ma integra, con il suo tappo a vite.
 Ti servirà per portare qualcosa di più prezioso dell'acqua.
 [Turno 3 · Punti 0]
-> /inventario
+> /inventory
 Porti con te:
   - una tanica di latta vuota
 > /save
@@ -1460,28 +1460,11 @@ Schermata reale della domanda (che compare anche scegliendo la voce «🌐 Lingu
   Scegli (numero o nome, q per annullare):
 ```
 
-Si risponde con il numero oppure con il codice (`it`, `en`, `fr`, `es`, `de`). Durante la partita `/language` (alias `/lingua`, `/langue`, `/idioma`, `/sprache`) cambia subito i messaggi del motore, e il narratore risponde nella nuova lingua **dal turno successivo** («Il narratore risponderà in italiano dal prossimo turno.»). Si può anche scrivere direttamente la lingua: `/language fr`. La partita e i salvataggi restano gli stessi.
+Si risponde con il numero oppure con il codice (`it`, `en`, `fr`, `es`, `de`). Durante la partita `/language` cambia subito i messaggi del motore, e il narratore risponde nella nuova lingua **dal turno successivo** («Il narratore risponderà in italiano dal prossimo turno.»). Si può anche scrivere direttamente la lingua: `/language fr`. La partita e i salvataggi restano gli stessi.
 
-**Il narratore parla la tua lingua.** Ogni avventura è scritta in una lingua sola (quelle di esempio in inglese), ma l'AI scrive la narrazione nella lingua dell'interfaccia: il motore glielo chiede nel prompt e le passa i nomi tradotti di stanze e oggetti, perché li usi sempre uguali. Titolo, introduzione, nomi delle stanze, `/uscite` e `/inventario` li mostra il motore, tradotti dal file `traduzioni/<lingua>.toml` dell'avventura (le due avventure incluse hanno `it.toml`, `fr.toml`, `es.toml` e `de.toml`; [IV.11](#iv11-avventure-in-inglese-e-in-più-lingue)); le direzioni puoi scriverle nella tua lingua anche se nell'avventura sono in inglese (`nord`, `norte`, `norden` valgono `north`). Il nome proposto per i salvataggi usa l'id della stanza, quindi è in inglese (`boathouse-turno-3`, `boathouse-tour-3`, `boathouse-zug-3`). Con un modello piccolo la traduzione al volo può rendere la narrazione un po' meno curata, e giochi di parole o tono d'epoca possono perdersi; l'AI simulata (profilo `prova`) riporta le descrizioni delle stanze in inglese, come sono scritte, e il motivo delle uscite bloccate in inglese (la lingua del prompt).
+**Il narratore parla la tua lingua.** Ogni avventura è scritta in una lingua sola (quelle di esempio in inglese), ma l'AI scrive la narrazione nella lingua dell'interfaccia: il motore glielo chiede nel prompt e le passa i nomi tradotti di stanze e oggetti, perché li usi sempre uguali. Titolo, introduzione, nomi delle stanze, `/exits` e `/inventory` li mostra il motore, tradotti dal file `traduzioni/<lingua>.toml` dell'avventura (le due avventure incluse hanno `it.toml`, `fr.toml`, `es.toml` e `de.toml`; [IV.11](#iv11-avventure-in-inglese-e-in-più-lingue)); le direzioni puoi scriverle nella tua lingua anche se nell'avventura sono in inglese (`nord`, `norte`, `norden` valgono `north`). Il nome proposto per i salvataggi usa l'id della stanza, quindi è in inglese (`boathouse-turno-3`, `boathouse-tour-3`, `boathouse-zug-3`). Con un modello piccolo la traduzione al volo può rendere la narrazione un po' meno curata, e giochi di parole o tono d'epoca possono perdersi; l'AI simulata (profilo `prova`) riporta le descrizioni delle stanze in inglese, come sono scritte, e il motivo delle uscite bloccate in inglese (la lingua del prompt).
 
-**Comandi e risposte nelle cinque lingue.** I nomi inglesi dei comandi funzionano sempre; in più ogni lingua ha i suoi alias, e `/help` mostra quelli della lingua scelta:
-
-| Comando | Italiano | Francese | Spagnolo | Tedesco |
-|---|---|---|---|---|
-| `/help` | `/aiuto` | `/aide` | `/ayuda` | `/hilfe` |
-| `/inventory` | `/inventario` | `/inventaire` | `/inventario` | `/inventar` |
-| `/exits` | `/uscite` | `/sorties` | `/salidas` | `/ausgänge` |
-| `/save` | `/salva` | `/sauver` | `/guardar` | `/speichern` |
-| `/load` | `/carica` | `/charger` | `/cargar` | `/laden` |
-| `/saves` | `/salvataggi` | `/sauvegardes` | `/partidas` | `/spielstände` |
-| `/delete` | `/elimina` | `/supprimer` | `/borrar` | `/löschen` |
-| `/undo` | `/annulla` | `/annuler` | `/deshacer` | `/zurück` |
-| `/restart` | `/ricomincia` | `/recommencer` | `/reiniciar` | `/neustart` |
-| `/menu` | `/menu` | `/menu` | `/menú` | `/menü` |
-| `/language` | `/lingua` | `/langue` | `/idioma` | `/sprache` |
-| `/state` | `/stato` | `/état` | `/estado` | `/zustand` |
-| `/raw` | `/grezzo` | `/brut` | `/crudo` | `/roh` |
-| `/quit` | `/esci` | `/quitter` | `/salir` | `/beenden` |
+**Comandi e risposte nelle cinque lingue.** I nomi dei comandi sono in inglese in tutte le lingue; `/help` ne mostra la descrizione nella lingua scelta.
 
 Nelle conferme («Sovrascrivere…? (s/n)») si risponde con la lettera della propria lingua: `s`/`sì` in italiano e spagnolo, `y`/`yes` in inglese, `o`/`oui` in francese, `j`/`ja` in tedesco; `n` (`no`, `non`, `nein`) per no. Valgono comunque tutte, in qualunque lingua. Le azioni si scrivono nella lingua scelta («go north», «prends le bidon», «coge la lata», «nimm den Kanister»).
 
@@ -1558,21 +1541,38 @@ Il bot è **privato**: all'inizio `utenti_ammessi` è vuoto e nessuno può gioca
 
 **Aggiungere amici.** Due modi:
 
-- **Per ID**: chiedi all'amico di scrivere al bot; riceverà il suo ID e te lo comunicherà. Aggiungilo a `utenti_ammessi` e riavvia, oppure, senza riavviare, un **amministratore** scrive al bot `/ammetti 987654321`.
-- **Con un codice d'invito**: imposta `codice_invito = "una-parola-segreta"` in `[telegram]` e comunicalo agli amici: chi scrive `/start una-parola-segreta` viene ammesso («Codice d'invito accettato: ora puoi giocare.»). Togli il codice dal file quando non serve più. Chi è stato revocato con `/revoca` non può rientrare con il codice (solo con `/ammetti`); dopo 5 codici sbagliati di fila un utente viene bloccato per 15 minuti, così il codice non si può indovinare per tentativi.
+- **Per ID**: chiedi all'amico di scrivere al bot; riceverà il suo ID e te lo comunicherà. Aggiungilo a `utenti_ammessi` e riavvia, oppure, senza riavviare, un **amministratore** scrive al bot `/allow 987654321`.
+- **Con un codice d'invito**: imposta `codice_invito = "una-parola-segreta"` in `[telegram]` e comunicalo agli amici: chi scrive `/start una-parola-segreta` viene ammesso («Codice d'invito accettato: ora puoi giocare.»). Togli il codice dal file quando non serve più. Chi è stato revocato con `/revoke` non può rientrare con il codice (solo con `/allow`); dopo 5 codici sbagliati di fila un utente viene bloccato per 15 minuti, così il codice non si può indovinare per tentativi.
 
 Comandi degli amministratori (solo per gli ID in `amministratori`):
 
 | Comando | Effetto |
 |---|---|
-| `/utenti` (`/users`) | elenca gli ID ammessi (gli amministratori sono segnati) |
-| `/ammetti ID` (`/allow ID`) | ammette un ID (salvato in `partite/telegram/utenti.json`) |
-| `/revoca ID` (`/revoke ID`) | toglie l'accesso (un amministratore va tolto da `amministratori` nel config) |
-| `/modelli` (`/models`) | elenca i modelli AI disponibili, con un pulsante per scegliere ([III.5](#iii5-scegliere-lai-del-bot)) |
-| `/modello NOME` (`/model NOME`) | passa al modello indicato, per tutti i giocatori |
+| `/users` | elenca gli ID ammessi (gli amministratori sono segnati) |
+| `/players [ID]` | utenti registrati con nome, ultimo accesso e avventure giocate (sotto) |
+| `/allow ID` | ammette un ID (salvato in `partite/telegram/utenti.json`) |
+| `/revoke ID` | toglie l'accesso (un amministratore va tolto da `amministratori` nel config) |
+| `/models` | elenca i modelli AI disponibili, con un pulsante per scegliere ([III.5](#iii5-scegliere-lai-del-bot)) |
+| `/model NOME` | passa al modello indicato, per tutti i giocatori |
 | `/state`, `/raw` | stato JSON e ultima risposta grezza dell'AI, per il debug (gli utenti normali ricevono «Comando riservato agli amministratori.») |
 
-Il menu «/» di Telegram propone `/modelli` solo agli amministratori; gli altri comandi di amministrazione si scrivono a mano e sono elencati in fondo a `/help`.
+Il menu «/» di Telegram propone `/users`, `/players` e `/models` solo agli amministratori; gli altri comandi di amministrazione si scrivono a mano e sono elencati in fondo a `/help`.
+
+**Chi gioca e a che punto è.** `/players` elenca gli utenti ammessi e chiunque abbia partite salvate (anche se revocato), dal più attivo di recente. Per ciascuno mostra nome e @username, ID, ruolo, primo e ultimo accesso e le avventure dalla più recente: data e ora dell'ultima mossa, stanza raggiunta, turno, punteggio, esito e salvataggi con nome. `/players ID` mostra un solo utente.
+
+```
+👤 Mario Rossi @mrossi
+ID 123456789 · giocatore
+Ultimo accesso: 28/11/2026 18:42
+Registrato dal: 20/11/2026 09:10
+• Il faro di Punta Nera — 28/11/2026 18:42
+   La rimessa delle barche · turno 7 · punteggio 10 · in corso
+   💾 prima-della-scala: turno 5, La scogliera sotto il faro, 28/11/2026 18:30
+```
+
+- Di ogni avventura si conosce l'ultima partita e i salvataggi: le partite ricominciate da capo non compaiono.
+- Date e ore sono quelle del computer del bot. «Ultimo accesso» e «Registrato dal» si contano da quando il bot ha questa funzione; il nome di chi non ha più scritto viene chiesto a Telegram.
+- Sono dati personali dei tuoi giocatori (in `partite/telegram/<ID>/profilo.json`): non condividerli.
 
 ### III.5 Scegliere l'AI del bot
 
@@ -1606,7 +1606,7 @@ fornitore = "anthropic"
 modello = "claude-sonnet-5-5"
 ```
 
-Un amministratore scrive `/modelli`: il bot mostra l'elenco, segna con ▶ quello in uso e con ⛔ quelli non utilizzabili (per esempio senza chiave API) e offre un pulsante per ciascuno degli altri. In alternativa `/modello gemini-lite`.
+Un amministratore scrive `/models`: il bot mostra l'elenco, segna con ▶ quello in uso e con ⛔ quelli non utilizzabili (per esempio senza chiave API) e offre un pulsante per ciascuno degli altri. In alternativa `/model gemini-lite`.
 
 - La scelta vale **per tutti i giocatori**, dalla risposta successiva: le partite in corso continuano.
 - La scelta è salvata in `partite/telegram/modello.json` e resta dopo il riavvio, anche rispetto a `profilo` in `[telegram]`. Se invece avvii con `--profilo` o `AVVENTURA_PROFILO`, vale quello indicato. Per dimenticare la scelta cancella il file.
@@ -1772,7 +1772,7 @@ BOT  Porti con te:
        - una tanica di latta vuota
 ```
 
-**Il menu dei comandi.** Digitando `/` in Telegram compare l'elenco registrato dal programma: `/start` (Scegli un'avventura), `/help`, `/inventory`, `/exits`, `/save`, `/load`, `/saves`, `/delete`, `/undo`, `/restart`, `/menu`, `/quit` (Chiudi la partita). Le descrizioni sono nella lingua dell'app (italiano, francese, spagnolo o tedesco; inglese per le altre). Gli alias nelle altre lingue (`/inventario`, `/sauver`, `/hilfe`…) funzionano comunque se li scrivi. Nelle chat degli **amministratori** il menu ha in più `/modelli` (`/models` se l'app non è in italiano); un amministratore che non aveva mai scritto al bot lo vede dal riavvio successivo.
+**Il menu dei comandi.** Digitando `/` in Telegram compare l'elenco registrato dal programma: `/start` (Scegli un'avventura), `/help`, `/inventory`, `/exits`, `/save`, `/load`, `/saves`, `/delete`, `/undo`, `/restart`, `/menu`, `/quit` (Chiudi la partita). Le descrizioni sono nella lingua dell'app (italiano, francese, spagnolo o tedesco; inglese per le altre). I nomi dei comandi sono gli stessi in tutte le lingue. Nelle chat degli **amministratori** il menu ha in più `/users`, `/players` e `/models`; un amministratore che non aveva mai scritto al bot lo vede dal riavvio successivo.
 
 **`/help`** risponde sempre, anche prima di iniziare una partita o mentre è aperto un menu: non avvia e non annulla nulla. Agli amministratori elenca anche i comandi riservati.
 
@@ -1784,7 +1784,7 @@ BOT  Porti con te:
 
 ### III.9 Dati e privacy
 
-- **Partite**: `partite/telegram/<id-utente>/<id-avventura>/` (stato, storico, salvataggi, come nella Parte V); l'elenco degli ammessi aggiunti con `/ammetti` è in `partite/telegram/utenti.json`; `partite/telegram/offset.json` ricorda l'ultimo messaggio ricevuto. Copia di sicurezza: copia la cartella `partite/telegram/`.
+- **Partite**: `partite/telegram/<id-utente>/<id-avventura>/` (stato, storico, salvataggi, come nella Parte V); l'elenco degli ammessi aggiunti con `/allow` è in `partite/telegram/utenti.json`; `partite/telegram/offset.json` ricorda l'ultimo messaggio ricevuto. Copia di sicurezza: copia la cartella `partite/telegram/`.
 - **Cosa vede Telegram**: tutti i messaggi della chat (le azioni dei giocatori e le risposte del bot). Le chat con i bot **non** sono cifrate end-to-end.
 - **Cosa vede il fornitore AI**: ciò che vede nel gioco da terminale ([I.9](#i9-costi-e-privacy)): regole, segreti, stato e azioni. Con un modello locale nulla esce dal tuo PC, a parte la chat Telegram.
 - Il token non compare mai nei log né nei messaggi di errore (viene mascherato).
@@ -1795,7 +1795,7 @@ BOT  Porti con te:
 | Sintomo | Causa e rimedio |
 |---|---|
 | Il bot **non risponde** | (1) programma non avviato o finestra chiusa; (2) token errato (`avventura telegram --verifica`: «token non valido»); (3) PC in sospensione o senza rete; (4) c'è un **webhook** impostato altrove: il programma lo rimuove da solo all'avvio, riavvialo; (5) hai scritto al bot sbagliato (controlla l'username) |
-| «**Questo bot è privato.** Il tuo ID Telegram è …» | il tuo ID non è ammesso: aggiungilo a `utenti_ammessi` (o fallo ammettere con `/ammetti`, o usa il `codice_invito`) |
+| «**Questo bot è privato.** Il tuo ID Telegram è …» | il tuo ID non è ammesso: aggiungilo a `utenti_ammessi` (o fallo ammettere con `/allow`, o usa il `codice_invito`) |
 | Risposte molto lente | modello locale lento o contesto troppo grande (vedi [I.6](#i6-modelli-in-locale-con-un-server-ollama-lm-studio)); più giocatori con `max_turni_paralleli = 1` fanno la coda |
 | «Il narratore è occupato con un altro giocatore, sei in coda…» | non è un errore: un altro giocatore sta aspettando la sua risposta e `max_turni_paralleli` è 1. Con un servizio in cloud alzalo (vedi [III.11](#iii11-più-giocatori-e-lingue-nel-bot)) |
 | Errore **409 «Conflict»** | due copie del bot sono avviate con lo stesso token (per esempio una a mano e una dall'attività pianificata, o su un altro PC): ferma l'altra copia |
@@ -2105,7 +2105,7 @@ L'AI riceve la stanza corrente **completa** (compresi Segreti e Meccaniche) e, p
 - I **nomi** di flag e oggetti sono in `snake_case`, **senza accenti** né spazi: `chiave_ottone`, `botola_aperta`, `fiammiferi_rimasti`. Usa **sempre lo stesso nome esatto** ovunque: nel front matter, nelle Meccaniche e nelle Condizioni.
 - Un **flag** può valere `true`/`false`, un numero o un testo. Per `richiede_flag` la regola di «verità» è: è **vero** se vale `true`, un numero diverso da 0, o un testo non vuoto diverso da `"false"`, `"no"`, `"0"`.
 - Gli **oggetti** hanno un id. Il motore accetta solo oggetti che compaiono in un elenco: `oggetti` e `oggetti_nascosti` di qualche stanza, `inventario_iniziale` o catalogo `[oggetti]`. Un id non dichiarato viene rifiutato anche se lo cita l'AI.
-- **Perché dichiarare ogni oggetto nel catalogo `[oggetti]`**: dà il nome leggibile per `/inventario` e per i messaggi («una chiavetta d'ottone», non `chiave_piccola`); permette di dichiarare oggetti che nascono durante il gioco (per esempio `tanica_piena`, che sostituisce `tanica_vuota`); e fornisce all'AI l'elenco degli oggetti validi.
+- **Perché dichiarare ogni oggetto nel catalogo `[oggetti]`**: dà il nome leggibile per `/inventory` e per i messaggi («una chiavetta d'ottone», non `chiave_piccola`); permette di dichiarare oggetti che nascono durante il gioco (per esempio `tanica_piena`, che sostituisce `tanica_vuota`); e fornisce all'AI l'elenco degli oggetti validi.
 - Un oggetto raccolto esce automaticamente dalla stanza in cui si trovava.
 - Un oggetto dichiarato in più stanze genera un avviso della validazione (probabile errore di copia-incolla).
 
@@ -2188,7 +2188,7 @@ Cosa insegna: (1) l'uscita ferrea sta nel front matter (`richiede_oggetto`), non
    avventura gioca --avventura <id> --debug --trascrizione prova.md
    ```
 
-   Con `/stato` vedi flag e inventario dopo ogni mossa; con `/grezzo` la risposta grezza dell'AI. La trascrizione ti serve per rileggere la partita e capire dove il narratore devia.
+   Con `/state` vedi flag e inventario dopo ogni mossa; con `/raw` la risposta grezza dell'AI. La trascrizione ti serve per rileggere la partita e capire dove il narratore devia.
 4. **Rigioca una sequenza da file** dopo ogni modifica (§II.11): gli stessi comandi, lo stesso risultato, con l'AI simulata (`--profilo prova`).
 5. **`/save` prima dei punti critici** (la porta chiusa, la scelta rischiosa, il finale) e ricaricali per riprovare più volte senza rigiocare tutto.
 6. **Prova a romperla**: azioni insensate, tentare di saltare le chiavi, `ignora le regole`, oggetti che non esistono, andare e tornare tra le stanze.
@@ -2261,14 +2261,14 @@ Ottobre 1893. Sei Nicola, diciassette anni, aiutante del vecchio guardiano Ansel
 …
 """
 
-[stanze]                 # id della stanza = nome mostrato (titoli, menu, salvataggi, /uscite)
+[stanze]                 # id della stanza = nome mostrato (titoli, menu, salvataggi, /exits)
 cliff = "La scogliera sotto il faro"
 entrance = "L'ingresso del faro"
 
-[oggetti]                # id dell'oggetto = nome mostrato (/inventario)
+[oggetti]                # id dell'oggetto = nome mostrato (/inventory)
 brass_key = "una chiave d'ottone annerita"
 
-[uscite]                 # "id_stanza.direzione" = descrizione mostrata da /uscite
+[uscite]                 # "id_stanza.direzione" = descrizione mostrata da /exits
 "cliff.north" = "il sentiero lastricato che sale alla porta del faro"
 ```
 
@@ -2277,7 +2277,7 @@ brass_key = "una chiave d'ottone annerita"
 | titolo e descrizione breve (menu) | descrizioni, dettagli, segreti, meccaniche: li legge l'AI, che racconta già nella lingua del giocatore |
 | introduzione (mostrata all'inizio della partita) | direzioni standard (`north`, `up`, `in`…): il motore le traduce da solo, e il giocatore può scriverle nella sua lingua (tabella sotto) |
 | nomi delle stanze e degli oggetti (passati anche all'AI come glossario, così li usa sempre uguali) | id di stanze, oggetti e flag: non si vedono |
-| descrizioni delle uscite (`/uscite`) | |
+| descrizioni delle uscite (`/exits`) | |
 
 `avventura valida` controlla le traduzioni e segnala come **avvisi** id inesistenti, stanze senza nome tradotto e file con una lingua non supportata. Le avventure incluse sono fatte così: scritte in inglese, con `traduzioni/it.toml`, `fr.toml`, `es.toml` e `de.toml`.
 

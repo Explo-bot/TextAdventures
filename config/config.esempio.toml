@@ -234,7 +234,7 @@ lingua = "auto"
 token_env = "TELEGRAM_BOT_TOKEN"
 # ID numerici Telegram ammessi; vuoto = nessuno (il bot risponde solo con l'ID di chi scrive).
 utenti_ammessi = []
-# ID che possono usare /utenti, /ammetti, /revoca, /modelli, /modello, /state e /raw.
+# ID che possono usare /users, /players, /allow, /revoke, /models, /model, /state e /raw.
 amministratori = []
 # Facoltativo: chi scrive "/start <codice>" viene aggiunto agli ammessi.
 # codice_invito = ""
@@ -248,7 +248,7 @@ max_turni_paralleli = 1
 inattivita_minuti = 30
 # Facoltativo: profilo AI da usare per il bot.
 # profilo = "ollama"
-# Modelli che gli amministratori vedono con /modelli e scelgono con /modello:
+# Modelli che gli amministratori vedono con /models e scelgono con /model:
 # nomi di profili, più "ai" per la sezione [ai]. Vuoto = tutti. La scelta fatta
 # in chat vale per tutti i giocatori ed è salvata in partite/telegram/modello.json.
 # modelli = ["gemini", "claude", "ollama"]

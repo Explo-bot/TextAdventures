@@ -294,50 +294,77 @@ pub struct CanaleTelegram {
     amministratore: bool,
 }
 
-/// Vero se il testo è `/help` o un suo alias.
+/// Vero se il testo è `/help` (o `/?`).
 fn chiede_aiuto(testo: &str) -> bool {
     matches!(comandi::analizza(testo), Comando::Aiuto)
 }
 
-/// Comandi riservati agli amministratori, per `/help`.
+/// Comandi riservati agli amministratori, per `/help`: nomi in inglese,
+/// descrizioni nella lingua del giocatore.
 fn aiuto_amministratori() -> String {
-    let righe = tr!(
-        [
-            ("/utenti", "elenca gli utenti ammessi"),
-            ("/ammetti ID", "ammette un utente"),
-            ("/revoca ID", "toglie l'accesso a un utente"),
-            ("/modelli", "elenca i modelli AI e permette di cambiarli"),
-            ("/modello NOME", "passa al modello indicato")
-        ],
-        [
-            ("/users", "list the allowed users"),
-            ("/allow ID", "allow a user"),
-            ("/revoke ID", "revoke a user's access"),
-            ("/models", "list the AI models and switch between them"),
-            ("/model NAME", "switch to the given model")
-        ],
-        [
-            ("/users", "liste les utilisateurs autorisés"),
-            ("/allow ID", "autorise un utilisateur"),
-            ("/revoke ID", "retire l'accès à un utilisateur"),
-            ("/models", "liste les modèles d'IA et permet d'en changer"),
-            ("/model NOM", "passe au modèle indiqué")
-        ],
-        [
-            ("/users", "lista los usuarios autorizados"),
-            ("/allow ID", "autoriza a un usuario"),
-            ("/revoke ID", "retira el acceso a un usuario"),
-            ("/models", "lista los modelos de IA y permite cambiarlos"),
-            ("/model NOMBRE", "cambia al modelo indicado")
-        ],
-        [
-            ("/users", "zeigt die zugelassenen Benutzer"),
-            ("/allow ID", "lässt einen Benutzer zu"),
-            ("/revoke ID", "entzieht einem Benutzer den Zugang"),
-            ("/models", "zeigt die KI-Modelle und wechselt sie"),
-            ("/model NAME", "wechselt zum angegebenen Modell")
-        ]
-    );
+    let nome = tr!("NOME", "NAME", "NOM", "NOMBRE", "NAME");
+    let righe = [
+        (
+            "/users".to_string(),
+            tr!(
+                "elenca gli utenti ammessi",
+                "list the allowed users",
+                "liste les utilisateurs autorisés",
+                "lista los usuarios autorizados",
+                "zeigt die zugelassenen Benutzer"
+            ),
+        ),
+        (
+            "/players [ID]".to_string(),
+            tr!(
+                "utenti registrati, avventure giocate e punto raggiunto",
+                "registered users, adventures played and progress",
+                "inscrits, aventures jouées et progression",
+                "usuarios, aventuras jugadas y avance",
+                "Benutzer, gespielte Abenteuer und Fortschritt"
+            ),
+        ),
+        (
+            "/allow ID".to_string(),
+            tr!(
+                "ammette un utente",
+                "allow a user",
+                "autorise un utilisateur",
+                "autoriza a un usuario",
+                "lässt einen Benutzer zu"
+            ),
+        ),
+        (
+            "/revoke ID".to_string(),
+            tr!(
+                "toglie l'accesso a un utente",
+                "revoke a user's access",
+                "retire l'accès à un utilisateur",
+                "retira el acceso a un usuario",
+                "entzieht einem Benutzer den Zugang"
+            ),
+        ),
+        (
+            "/models".to_string(),
+            tr!(
+                "elenca i modelli AI e permette di cambiarli",
+                "list the AI models and switch between them",
+                "liste les modèles d'IA et permet d'en changer",
+                "lista los modelos de IA y permite cambiarlos",
+                "zeigt die KI-Modelle und wechselt sie"
+            ),
+        ),
+        (
+            format!("/model {nome}"),
+            tr!(
+                "passa al modello indicato",
+                "switch to the given model",
+                "passe au modèle indiqué",
+                "cambia al modelo indicado",
+                "wechselt zum angegebenen Modell"
+            ),
+        ),
+    ];
     let titolo = tr!(
         "AMMINISTRAZIONE",
         "ADMINISTRATION",

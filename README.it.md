@@ -18,7 +18,7 @@ la botola si solleva: sotto, una scala di legno scende nel buio della cantina...
 - **Salvataggi con nome** (`/save`, `/load`), annullamento dell'ultimo turno (`/undo`), inventario, aiuto e altri comandi.
 - **Stato su disco**: la partita riprende esattamente da dove l'hai lasciata.
 - **Validazione delle risposte dell'AI**: uscite, oggetti e flag sono controllati dal motore, così il narratore non può "barare".
-- **Cinque lingue** (italiano, inglese, francese, spagnolo, tedesco): menu, messaggi, `/help` e conferme in ogni lingua, e ogni comando ha un alias in ciascuna lingua (`/save`, `/salva`, `/sauver`, `/guardar`, `/speichern`). Ogni avventura è scritta in una lingua sola e il narratore risponde nella lingua del giocatore; un file facoltativo `traduzioni/<lingua>.toml` traduce ciò che il motore mostra da solo (titolo, introduzione, nomi di stanze e oggetti, uscite). Le avventure incluse sono scritte in inglese, perché i modelli AI (soprattutto quelli locali piccoli) seguono le istruzioni in inglese in modo più affidabile.
+- **Cinque lingue** (italiano, inglese, francese, spagnolo, tedesco): menu, messaggi, `/help` e conferme in ogni lingua, mentre i nomi dei comandi sono gli stessi, in inglese (`/help`, `/save`, `/load`…). Ogni avventura è scritta in una lingua sola e il narratore risponde nella lingua del giocatore; un file facoltativo `traduzioni/<lingua>.toml` traduce ciò che il motore mostra da solo (titolo, introduzione, nomi di stanze e oggetti, uscite). Le avventure incluse sono scritte in inglese, perché i modelli AI (soprattutto quelli locali piccoli) seguono le istruzioni in inglese in modo più affidabile.
 - **Bot Telegram**: menu e conferme diventano pulsanti; più giocatori possono usarlo nello stesso momento, ognuno con le proprie partite, i propri salvataggi e la propria lingua. Funziona in long polling: non serve aprire porte sul router.
 - **Nuove avventure** facili da scrivere: un file `gioco.md` più un file per stanza (vedi il manuale, Parte IV).
 - **AI simulata offline** (profilo `prova`) per provare il programma senza rete e senza chiavi.
@@ -119,7 +119,9 @@ Crea un bot con **@BotFather**, metti il token nella variabile `TELEGRAM_BOT_TOK
 
 Se non conosci il tuo ID, scrivi al bot: ti risponderà con il tuo ID numerico.
 
-Nella configurazione puoi definire più modelli (sezioni `[profili.NOME]`): un amministratore li vede con `/modelli` e cambia quello in uso con `/modello NOME`, senza riavviare.
+Con `/players` un amministratore vede gli utenti registrati e le avventure che hanno giocato.
+
+Nella configurazione puoi definire più modelli (sezioni `[profili.NOME]`): un amministratore li vede con `/models` e cambia quello in uso con `/model NOME`, senza riavviare.
 
 Per impostazione predefinita il bot genera una risposta dell'AI alla volta (`max_turni_paralleli = 1`, giusto per i modelli locali): gli altri giocatori vedono «Il narratore è occupato con un altro giocatore, sei in coda…». Con un modello in cloud alzalo (per esempio a 4).
 

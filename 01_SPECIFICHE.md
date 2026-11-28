@@ -185,13 +185,13 @@ introduzione = """
 Ottobre 1893. Sei Nicola, diciassette anni…
 """
 
-[stanze]                      # id stanza → nome (titoli, menu, salvataggi, /uscite)
+[stanze]                      # id stanza → nome (titoli, menu, salvataggi, /exits)
 cliff = "La scogliera sotto il faro"
 
-[oggetti]                     # id oggetto → nome (/inventario, AI simulata)
+[oggetti]                     # id oggetto → nome (/inventory, AI simulata)
 brass_key = "una chiave d'ottone annerita"
 
-[uscite]                      # "id_stanza.direzione" → descrizione mostrata da /uscite
+[uscite]                      # "id_stanza.direzione" → descrizione mostrata da /exits
 "cliff.north" = "il sentiero lastricato che sale alla porta del faro"
 ```
 
@@ -212,7 +212,7 @@ I nomi di stanze e oggetti tradotti finiscono anche nel prompt come glossario, p
 
 ## 4. File di stato (`stato.json`)
 
-Default: `partite/<id-avventura>/stato.json`. Scrittura **atomica** (scrive `stato.json.tmp`, poi `rename`). Prima di ogni sovrascrittura, copia lo stato precedente in `partite/<id-avventura>/storico/turno_NNNN.json` (serve per `/annulla`). Se il file esiste già (i numeri di turno si ripetono dopo una nuova partita o un `/load`) si usa `turno_NNNN_2.json`, `_3`… invece di sovrascriverlo, così `/annulla` ripercorre la storia vera in ordine; l'ordine è in `storico/indice.json`. Lo storico conserva al massimo gli ultimi 200 stati (i più vecchi vengono cancellati).
+Default: `partite/<id-avventura>/stato.json`. Scrittura **atomica** (scrive `stato.json.tmp`, poi `rename`). Prima di ogni sovrascrittura, copia lo stato precedente in `partite/<id-avventura>/storico/turno_NNNN.json` (serve per `/undo`). Se il file esiste già (i numeri di turno si ripetono dopo una nuova partita o un `/load`) si usa `turno_NNNN_2.json`, `_3`… invece di sovrascriverlo, così `/undo` ripercorre la storia vera in ordine; l'ordine è in `storico/indice.json`. Lo storico conserva al massimo gli ultimi 200 stati (i più vecchi vengono cancellati).
 
 ```json
 {
@@ -274,7 +274,7 @@ Regole sui nomi:
 Operazioni (implementate in `salvataggi.rs`, funzioni pure e testabili):
 - `elenca(id_avventura) -> Vec<InfoSalvataggio>`: ordinati dal più recente, con nome, data/ora di aggiornamento, turno, nome della stanza, punteggio, esito. File illeggibili o corrotti vengono mostrati come "(danneggiato)" e non bloccano l'elenco.
 - `salva(nome, &Stato, sovrascrivi: bool)`: crea o sovrascrive. Dopo il salvataggio imposta nello stato `salvataggio_corrente = nome` e `turno_ultimo_salvataggio = turno`, e riscrive `stato.json`.
-- `carica(nome) -> Stato`: legge il salvataggio, verifica che `avventura` corrisponda (altrimenti errore), lo copia in `stato.json` (dopo aver messo lo stato precedente nello storico, così `/annulla` può tornare indietro), imposta `salvataggio_corrente` e `turno_ultimo_salvataggio`.
+- `carica(nome) -> Stato`: legge il salvataggio, verifica che `avventura` corrisponda (altrimenti errore), lo copia in `stato.json` (dopo aver messo lo stato precedente nello storico, così `/undo` può tornare indietro), imposta `salvataggio_corrente` e `turno_ultimo_salvataggio`.
 - `elimina(nome)`: rimuove un salvataggio (con conferma lato interfaccia).
 - `progressi_non_salvati(&Stato) -> bool`: vero se `turno > turno_ultimo_salvataggio` (o mai salvato e `turno > 0`).
 
@@ -376,13 +376,13 @@ lingua = "auto"                           # auto | it | en | fr | es | de (§7.6
 [telegram]                                # §7.5
 token_env = "TELEGRAM_BOT_TOKEN"          # variabile d'ambiente con il token del bot
 utenti_ammessi = []                       # ID numerici Telegram ammessi; vuoto = nessuno (il bot risponde solo con l'ID dell'utente)
-amministratori = []                       # ID che possono usare i comandi di debug e /utenti
+amministratori = []                       # ID che possono usare i comandi di debug e /users
 # codice_invito = ""                      # facoltativo: chi scrive "/start <codice>" viene aggiunto agli ammessi
 cartella_partite = "partite/telegram"     # una sottocartella per utente
 max_turni_paralleli = 1                   # richieste AI contemporanee (1 per modelli locali; 3–4 con un servizio cloud)
 inattivita_minuti = 30                    # dopo questo tempo una domanda in sospeso (menu, conferma) scade
 # profilo = "ollama"                      # facoltativo: profilo AI da usare per il bot
-# modelli = ["gemini", "claude"]          # modelli scelti con /modello (profili, o "ai"); vuoto = tutti
+# modelli = ["gemini", "claude"]          # modelli scelti con /model (profili, o "ai"); vuoto = tutti
 ```
 
 Ricerca del file: `--config` → `./config.toml` → `./config/config.toml` → cartella dell'eseguibile → valori di default. Se la chiave è richiesta (§5.1) e manca, errore chiaro che spiega come impostarla.
@@ -657,27 +657,27 @@ In tutti i menu: input non valido → ripete la domanda con un messaggio; `q` �
 
 ### 7.2 Comandi di gioco (gestiti dal motore, senza AI)
 
-Iniziano con `/`. Ogni comando ha un nome inglese e alias in italiano, francese, spagnolo e tedesco; tutti funzionano in qualunque lingua dell'interfaccia.
+Iniziano con `/`. I nomi dei comandi sono **solo in inglese**, in tutte le lingue dell'interfaccia (nessun alias tradotto); cambiano lingua soltanto le descrizioni. Abbreviazioni ammesse: `/?`, `/inv`, `/lang`, `/exit`.
 
-| Comando | Alias | Effetto |
-|---|---|---|
-| `/help` | `/aiuto`, `/aide`, `/ayuda`, `/hilfe`, `/?` | Elenco comandi e suggerimenti su come scrivere le azioni. |
-| `/inventory` | `/inventario`, `/inv`, `/inventaire`, `/inventar` | Mostra l'inventario (nomi leggibili dal catalogo). |
-| `/exits` | `/uscite`, `/sorties`, `/salidas`, `/ausgänge` | Mostra le uscite visibili e disponibili (non le nascoste non ancora rivelate). |
-| `/save [NOME]` | `/salva`, `/sauver`, `/guardar`, `/speichern` | Salva la partita con un nome (§7.3). |
-| `/load [NOME]` | `/carica`, `/charger`, `/cargar`, `/laden` | Carica un salvataggio (§7.3). |
-| `/saves` | `/salvataggi`, `/sauvegardes`, `/partidas`, `/spielstände` | Elenca i salvataggi dell'avventura corrente. |
-| `/delete NOME` | `/elimina`, `/supprimer`, `/borrar`, `/löschen` | Elimina un salvataggio (con conferma). |
-| `/undo` | `/annulla`, `/annuler`, `/deshacer`, `/zurück` | Ripristina lo stato del turno precedente dallo storico. |
-| `/restart` | `/ricomincia`, `/recommencer`, `/reiniciar`, `/neustart` | Nuova partita della stessa avventura (con conferma se ci sono progressi non salvati). |
-| `/menu` | `/menú`, `/menü` | Torna al menu di scelta delle avventure (avvisa se ci sono progressi non salvati con nome; la partita in corso resta comunque in `stato.json`). |
-| `/language [it\|en\|fr\|es\|de]` | `/lingua`, `/lang`, `/langue`, `/idioma`, `/sprache` | Cambia la lingua dell'interfaccia e la salva come preferenza (§7.6); senza argomento mostra il menu della lingua. Anche il narratore cambia lingua dal turno successivo (lo dice con un messaggio: "Il narratore risponderà in italiano dal prossimo turno."). Con una lingua non supportata: "Lingua non disponibile: usa /language seguito da en, it, fr, es o de.". |
-| `/state` | `/stato`, `/état`, `/estado`, `/zustand` | Solo con `--debug`: stampa lo stato JSON. |
-| `/raw` | `/grezzo`, `/brut`, `/crudo`, `/roh` | Solo con `--debug`: stampa l'ultima risposta grezza dell'AI. |
-| `/quit` | `/esci`, `/exit`, `/quitter`, `/salir`, `/beenden` | Esce. La partita in corso è già salvata automaticamente; se ci sono progressi non salvati con nome lo ricorda ("Ultimo /save al turno 5, ora sei al turno 12: vuoi salvare? (s/n/annulla)"; `s` apre il menu di `/save`). |
+| Comando | Effetto |
+|---|---|
+| `/help` | Elenco comandi e suggerimenti su come scrivere le azioni. |
+| `/inventory` | Mostra l'inventario (nomi leggibili dal catalogo). |
+| `/exits` | Mostra le uscite visibili e disponibili (non le nascoste non ancora rivelate). |
+| `/save [NOME]` | Salva la partita con un nome (§7.3). |
+| `/load [NOME]` | Carica un salvataggio (§7.3). |
+| `/saves` | Elenca i salvataggi dell'avventura corrente. |
+| `/delete NOME` | Elimina un salvataggio (con conferma). |
+| `/undo` | Ripristina lo stato del turno precedente dallo storico. |
+| `/restart` | Nuova partita della stessa avventura (con conferma se ci sono progressi non salvati). |
+| `/menu` | Torna al menu di scelta delle avventure (avvisa se ci sono progressi non salvati con nome; la partita in corso resta comunque in `stato.json`). |
+| `/language [it\|en\|fr\|es\|de]` | Cambia la lingua dell'interfaccia e la salva come preferenza (§7.6); senza argomento mostra il menu della lingua. Anche il narratore cambia lingua dal turno successivo (lo dice con un messaggio: "Il narratore risponderà in italiano dal prossimo turno."). Con una lingua non supportata: "Lingua non disponibile: usa /language seguito da en, it, fr, es o de.". |
+| `/state` | Solo con `--debug`: stampa lo stato JSON. |
+| `/raw` | Solo con `--debug`: stampa l'ultima risposta grezza dell'AI. |
+| `/quit` | Esce. La partita in corso è già salvata automaticamente; se ci sono progressi non salvati con nome lo ricorda ("Ultimo /save al turno 5, ora sei al turno 12: vuoi salvare? (s/n/annulla)"; `s` apre il menu di `/save`). |
 
 Comando sconosciuto → "Comando sconosciuto, scrivi /help". Qualsiasi altro input non vuoto è un'azione da inviare all'AI. Input più lunghi di 500 caratteri vengono rifiutati con un messaggio.
-Nelle altre lingue i testi del motore sono tradotti (es. "Unknown command, type /help", "Commande inconnue, tapez /help") e `/help` elenca, per ogni comando, il nome inglese seguito dall'alias nella lingua dell'interfaccia (solo il nome inglese in inglese; es. `/save [NOM], /sauver`); gli alias di tutte le lingue funzionano comunque. Nelle conferme valgono `s`/`si`/`sì`/`sí`, `y`/`yes`, `o`/`oui`, `j`/`ja` per sì e `n`/`no`/`non`/`nein` per no; il suggerimento mostra le lettere della lingua corrente (`(s/n)`, `(y/n)`, `(o/n)`, `(j/n)`).
+Nelle altre lingue i testi del motore sono tradotti (es. "Unknown command, type /help", "Commande inconnue, tapez /help"); `/help` elenca i comandi in inglese con la descrizione nella lingua dell'interfaccia. Nelle conferme valgono `s`/`si`/`sì`/`sí`, `y`/`yes`, `o`/`oui`, `j`/`ja` per sì e `n`/`no`/`non`/`nein` per no; il suggerimento mostra le lettere della lingua corrente (`(s/n)`, `(y/n)`, `(o/n)`, `(j/n)`).
 
 ### 7.3 `/save` e `/load` nel dettaglio
 
@@ -741,7 +741,7 @@ Con `avventura telegram` tutta l'interazione con il giocatore avviene in una cha
 - API HTTP dei bot Telegram (`https://api.telegram.org/bot<TOKEN>/<metodo>`) con **long polling** (`getUpdates` con `timeout=50`): non servono indirizzi pubblici, port forwarding né certificati. Il timeout HTTP della richiesta di polling deve essere maggiore di 50 s. All'avvio chiamare `deleteWebhook` (un webhook attivo impedisce `getUpdates`).
 - Token del bot letto dalla variabile indicata da `telegram.token_env` (default `TELEGRAM_BOT_TOKEN`); mai nei log (mascherare anche gli URL che lo contengono).
 - L'`offset` dell'ultimo aggiornamento elaborato è salvato in `partite/telegram/offset.json` per non rielaborare messaggi dopo un riavvio.
-- All'avvio registra i comandi con `setMyCommands` (così compaiono nel menu "/" di Telegram) cinque volte: con le descrizioni in inglese per tutti e con `language_code` = `it`, `fr`, `es`, `de` e le descrizioni in quella lingua per chi ha l'app in italiano, francese, spagnolo o tedesco (§7.6). Poi, per ogni ID in `amministratori`, ripete le cinque registrazioni con `scope = {"type": "chat", "chat_id": <id>}` aggiungendo in fondo `modelli` (italiano) o `models` (altre lingue): così l'elenco dei modelli compare nel menu "/" solo agli amministratori. Se la registrazione fallisce (l'amministratore non ha mai scritto al bot) resta un avviso nel log e il bot parte comunque. Poi stampa sul terminale: nome del bot, profilo AI usato, numero di utenti ammessi, "In ascolto… (Ctrl+C per fermare)".
+- All'avvio registra i comandi con `setMyCommands` (così compaiono nel menu "/" di Telegram) cinque volte: con le descrizioni in inglese per tutti e con `language_code` = `it`, `fr`, `es`, `de` e le descrizioni in quella lingua per chi ha l'app in italiano, francese, spagnolo o tedesco (§7.6). Poi, per ogni ID in `amministratori`, ripete le cinque registrazioni con `scope = {"type": "chat", "chat_id": <id>}` aggiungendo in fondo `users`, `players` e `models` (descrizioni nella lingua): così compaiono nel menu "/" solo agli amministratori. Se la registrazione fallisce (l'amministratore non ha mai scritto al bot) resta un avviso nel log e il bot parte comunque. Poi stampa sul terminale: nome del bot, profilo AI usato, numero di utenti ammessi, "In ascolto… (Ctrl+C per fermare)".
 - Errori di rete del polling: backoff 1→2→4…→60 s, senza terminare. Risposte 429 di Telegram: rispettare `retry_after`.
 - `avventura telegram --verifica`: controlla token (`getMe`), configurazione AI e cartelle, poi esce.
 
@@ -759,9 +759,10 @@ Con `avventura telegram` tutta l'interazione con il giocatore avviene in una cha
 
 **Accesso**
 - Solo gli ID in `utenti_ammessi` (più gli `amministratori`) possono giocare. A chiunque altro il bot risponde soltanto: "Questo bot è privato. Il tuo ID Telegram è 123456789: chiedi al proprietario di aggiungerlo." (così il proprietario scopre facilmente il proprio ID e quello degli amici). Nessun'altra informazione.
-- Se `codice_invito` è impostato, `/start <codice>` aggiunge l'utente agli ammessi, salvando l'elenco aggiornato in `partite/telegram/utenti.json` (unito a `utenti_ammessi` del config; il file config non viene riscritto). Un utente revocato con `/revoca` resta tra i revocati in `utenti.json` (anche se era entrato con il codice): il codice d'invito **non** lo riammette, solo `/ammetti` di un amministratore. Dopo 5 codici sbagliati di fila un utente è bloccato per 15 minuti (conteggio solo in memoria): nel frattempo nessun codice, nemmeno quello giusto, viene accettato; tutto finisce nel registro del bot.
-- Comandi solo per amministratori: `/utenti` (`/users`, elenco ammessi), `/ammetti ID` (`/allow`), `/revoca ID` (`/revoke`), `/modelli` (`/models`), `/modello NOME` (`/model`), `/state` e `/raw` (debug sulla propria sessione).
-- Cambio modello: `/modelli` elenca `[ai]` e i profili (ristretti da `telegram.modelli`) con pulsanti; il cambio vale per tutti i giocatori dalla richiesta AI successiva (anche per `contesto_token`, `max_token`, `max_tentativi`), è salvato in `partite/telegram/modello.json` e ripristinato al riavvio, salvo `--profilo`/`AVVENTURA_PROFILO`. Per i modelli scelti in chat si ignorano le variabili `AVVENTURA_*` che sostituiscono fornitore, modello, URL, chiave e contesto. Un modello non utilizzabile lascia in uso il precedente.
+- Se `codice_invito` è impostato, `/start <codice>` aggiunge l'utente agli ammessi, salvando l'elenco aggiornato in `partite/telegram/utenti.json` (unito a `utenti_ammessi` del config; il file config non viene riscritto). Un utente revocato con `/revoke` resta tra i revocati in `utenti.json` (anche se era entrato con il codice): il codice d'invito **non** lo riammette, solo `/allow` di un amministratore. Dopo 5 codici sbagliati di fila un utente è bloccato per 15 minuti (conteggio solo in memoria): nel frattempo nessun codice, nemmeno quello giusto, viene accettato; tutto finisce nel registro del bot.
+- Comandi solo per amministratori (agli altri: "Comando riservato agli amministratori."): `/users` (elenco ammessi), `/players [ID]` (registro degli utenti), `/allow ID`, `/revoke ID`, `/models`, `/model NOME`, `/state` e `/raw` (debug sulla propria sessione).
+- `/players`: per ogni utente ammesso o con partite (anche revocato) mostra nome, cognome e @username, ID, ruolo, primo e ultimo accesso e le avventure giocate dalla più recente con data e ora, stanza, turno, punteggio, esito e salvataggi con nome; utenti ordinati per attività più recente; `/players ID` per uno solo; testo lungo diviso su più messaggi. I dati anagrafici stanno in `partite/telegram/<id>/profilo.json`, aggiornato a ogni messaggio o pulsante di un utente ammesso; per chi non ha ancora il file si usa `getChat`. Di ogni avventura si conosce solo l'ultima partita (`stato.json`) e i salvataggi.
+- Cambio modello: `/models` elenca `[ai]` e i profili (ristretti da `telegram.modelli`) con pulsanti; il cambio vale per tutti i giocatori dalla richiesta AI successiva (anche per `contesto_token`, `max_token`, `max_tentativi`), è salvato in `partite/telegram/modello.json` e ripristinato al riavvio, salvo `--profilo`/`AVVENTURA_PROFILO`. Per i modelli scelti in chat si ignorano le variabili `AVVENTURA_*` che sostituiscono fornitore, modello, URL, chiave e contesto. Un modello non utilizzabile lascia in uso il precedente.
 - I messaggi del bot fuori dalla partita (utente non ammesso, chat di gruppo, messaggio non testuale, "sto ancora scrivendo") usano la lingua dell'utente: preferenza salvata → `AVVENTURA_LINGUA`/`interfaccia.lingua` → lingua dell'app (`from.language_code`) → inglese.
 
 **Interfaccia in chat**
@@ -770,8 +771,8 @@ Con `avventura telegram` tutta l'interazione con il giocatore avviene in una cha
 - Tutti i menu e le conferme del §7.1–7.3 diventano pulsanti inline (`callback_query`); dopo la scelta il messaggio con i pulsanti viene modificato (`editMessageText`) per mostrare la scelta fatta ed eliminare i pulsanti, così non si possono premere due volte. Rispondere sempre a `answerCallbackQuery`.
 - Le richieste di testo libero (nome del salvataggio) usano un messaggio con il nome proposto come pulsante e la possibilità di scriverne un altro.
 - `/load` mostra la lista dei salvataggi come pulsanti (nome · turno · stanza · data, `★` sul corrente) più "Annulla"; `/save` mostra i pulsanti "Salva in «corrente»", "Sovrascrivi esistente", "Nuovo salvataggio", "Annulla".
-- Tutti i comandi del §7.2 sono disponibili (nomi inglesi registrati in `setMyCommands`; gli alias nelle altre lingue funzionano se digitati). `/quit` qui significa "chiudi la partita" (la sessione torna allo stato iniziale; scrivendo di nuovo si riparte da `/start`). `/menu` torna alla scelta dell'avventura.
-- `/help` (e alias) risponde sempre con l'elenco dei comandi, anche fuori dalla partita (sessione nuova o chiusa) e mentre è in sospeso un menu o una conferma: non avvia né annulla nulla e la domanda resta valida. Per gli amministratori l'elenco termina con la sezione dei comandi riservati (`/utenti`, `/ammetti ID`, `/revoca ID`, `/modelli`, `/modello NOME`; nomi inglesi nelle altre lingue).
+- Tutti i comandi del §7.2 sono disponibili e registrati in `setMyCommands`. `/quit` qui significa "chiudi la partita" (la sessione torna allo stato iniziale; scrivendo di nuovo si riparte da `/start`). `/menu` torna alla scelta dell'avventura.
+- `/help` risponde sempre con l'elenco dei comandi, anche fuori dalla partita (sessione nuova o chiusa) e mentre è in sospeso un menu o una conferma: non avvia né annulla nulla e la domanda resta valida. Per gli amministratori l'elenco termina con la sezione dei comandi riservati (`/users`, `/players [ID]`, `/allow ID`, `/revoke ID`, `/models`, `/model NOME`).
 - Qualsiasi altro testo è un'azione di gioco. Messaggi non testuali (foto, vocali, sticker…) → "Scrivi la tua azione come testo."
 - Formattazione con `parse_mode = HTML` (escape di `<`, `>`, `&` nel testo dell'AI e delle avventure): nome della stanza in grassetto, messaggi del motore in corsivo, riquadro finale di vittoria/sconfitta con emoji sobrie. Messaggi oltre 4.096 caratteri divisi su più messaggi senza spezzare le parole.
 - Nessun colore ANSI, nessuno spinner, nessuna trascrizione su file (le chat sono già la trascrizione).
@@ -865,6 +866,7 @@ Moduli:
 | `telegram/api.rs` | Client minimale dell'API Bot (§7.5), gestione 429/`retry_after`, mascheramento del token. |
 | `telegram/bot.rs` | Ciclo di polling, smistamento degli aggiornamenti alle sessioni, accesso, comandi amministratore, offset. |
 | `telegram/modelli.rs` | Catalogo dei modelli, modello in uso condiviso (`RwLock`), cambio a caldo, scelta salvata in `modello.json`. |
+| `telegram/registro.rs` | Profili degli utenti (`profilo.json`) e rapporto di `/players`. |
 | `telegram/sessione.rs` | Thread per utente e implementazione di `Canale` su Telegram (tastiere inline, editMessageText, divisione messaggi, HTML, messaggio «sta scrivendo…» e typing, scadenza domande). |
 | `sessione.rs` | Una partita in corso per un giocatore: avventura, percorsi (terminale o utente Telegram), stato, ciclo di gioco su un `Canale`. Usata da entrambe le modalità. |
 
@@ -890,14 +892,14 @@ Il finto aggiorna `memoria` concatenando l'ultima azione (troncata).
 
 - Salvataggi: validazione dei nomi (validi, vuoti, caratteri vietati, nomi riservati Windows, lunghezza), salva/sovrascrivi/carica/elimina, `salvataggio_corrente` e `turno_ultimo_salvataggio` aggiornati, rifiuto di un salvataggio di un'altra avventura, file danneggiato mostrato come tale, isolamento tra avventure (due avventure con stati e salvataggi indipendenti).
 - Menu: scelta avventura, Continua/Carica/Nuova, menu `/save` (corrente, esistente, nuovo) e lista di `/load` (per numero e per nome), simulando l'input da una sequenza di righe.
-- Unitari: parsing front matter/sezioni (anche con CRLF di Windows e BOM UTF-8); calcolo uscite; estrazione JSON (fence, testo extra, virgole finali, JSON annidato); validazione di risposte valide/non valide; applicazione aggiornamenti; troncamento memoria e buffer turni; scrittura atomica e `/annulla`.
+- Unitari: parsing front matter/sezioni (anche con CRLF di Windows e BOM UTF-8); calcolo uscite; estrazione JSON (fence, testo extra, virgole finali, JSON annidato); validazione di risposte valide/non valide; applicazione aggiornamenti; troncamento memoria e buffer turni; scrittura atomica e `/undo`.
 - Integrazione: caricamento e `valida` dell'avventura di esempio senza errori; partita scriptata con `finto://` (sequenza di comandi da file) che sposta il giocatore, raccoglie oggetti e salva lo stato; client OpenAI contro server HTTP locale di prova (risposta valida, risposta in code fence, 429 poi successo, 400 su `response_format` → retry senza).
 - Server locali e contesto: chiave non richiesta per `localhost`/`127.0.0.1`/`::1` (nessun header `Authorization`), richiesta per host remoti, `chiave_richiesta` esplicita; stima dei token; avviso quando la stima supera `contesto_token`; avviso di troncamento quando `prompt_tokens`/`prompt_eval_count` è molto inferiore alla stima; calcolo del contesto consigliato; client Ollama nativo contro server HTTP di prova (verifica `options.num_ctx`, `format`, `stream: false`, lettura di `message.content`).
 - Timeout: default 900; override da env e da `--timeout`; valori non validi rifiutati; timeout di lettura (server di prova che non risponde, con timeout di 1 s nel test) → nessun retry automatico e domanda all'utente; connessione rifiutata → errore rapido.
 - Fornitori: per ciascuno (`openai`, `lmstudio`, `anthropic`, `gemini`, `ollama`) un test contro un server HTTP di prova che verifica URL, header di autenticazione (e la loro assenza quando non serve), corpo della richiesta (formato dei messaggi, JSON mode/schema, parametri di ragionamento §5.4), lettura del testo e dei token di prompt, gestione errori (401, 404, 429, 529, 400 su parametro non supportato → retry senza). Profili: precedenze e override. Pulizia dei blocchi `<think>`. Streaming (§6.1): per ogni fornitore HTTP una risposta in streaming contro il server di prova (corpo con `stream: true`, testo ricomposto, pezzi passati senza il ragionamento, token letti dagli eventi finali; URL `streamGenerateContent?alt=sse` per Gemini; `stream_options` rifiutato → retry senza; evento `error` di Anthropic → errore chiaro); estrattore della narrazione con il testo diviso in pezzi di ogni dimensione (escape, `\uXXXX`, coppie surrogate, `<think>`, code fence, chiavi annidate); turno completo con il canale di prova in modalità progressiva (i pezzi ricevuti ricompongono la narrazione). Fornitore `locale`: test di configurazione e dello stub senza feature; con la feature attiva un test marcato `#[ignore]` che carica un piccolo GGUF indicato da `AVVENTURA_TEST_GGUF`.
 - Canale: tutti i test di menu, `/save`, `/load`, comandi e partita scriptata girano sul `Canale` di prova.
 - Telegram: contro un server HTTP di prova che imita l'API Bot: utente non ammesso (risposta con il suo ID e nient'altro), `/start` con e senza `codice_invito`, menu come tastiera inline e `callback_query`, partita breve con `/save` e `/load` via pulsanti, isolamento tra due utenti (cartelle separate), divisione di un messaggio lungo, escape HTML, rispetto di `retry_after`, persistenza dell'offset, messaggio da un gruppo ignorato, secondo messaggio durante un turno in corso, scadenza di una domanda in sospeso.
-- Lingue (§7.6): rilevamento da `LC_ALL`/`LANG`/sistema, macro `tr!` e lingua per thread, `preferenze.json`; domanda al primo utilizzo solo con canale interattivo e preferenza salvata; `--lingua` che vince senza salvare; lingua rilevata senza domanda con canale non interattivo; `/language` durante la partita; menu delle avventure con una sola versione per storia; prompt inglese per un'avventura `lingua = "en"`; sezione "lingua della narrazione" con glossario quando il giocatore usa un'altra lingua; `traduzioni/<lingua>.toml` caricate e controllate (avvisi), con titolo, introduzione, nomi, `/uscite` e `/inventario` tradotti; AI simulata in italiano su un'avventura con uscite inglesi; partita in tedesco con `traduzioni/de.toml` (alias `/inventar`, `/ausgänge`, `/hilfe`), in francese senza traduzione (conferma con `oui`) e menu in spagnolo; AI simulata in francese, spagnolo e tedesco; alias dei comandi e `/help` nelle cinque lingue; `tr!` e `tr_in!` nelle due forme; codici di lingua con regione e per nome; direzioni tradotte e sinonimi; titoli di sezione inglesi; AI simulata in inglese; bot Telegram con `language_code` (domanda con la lingua dell'app per prima, messaggio "privato" nella lingua dell'app, `setMyCommands` per le cinque lingue). I test esistenti fissano l'italiano (`interfaccia.lingua = "it"` o `AVVENTURA_LINGUA=it`) per non dipendere dalla lingua del computer.
+- Lingue (§7.6): rilevamento da `LC_ALL`/`LANG`/sistema, macro `tr!` e lingua per thread, `preferenze.json`; domanda al primo utilizzo solo con canale interattivo e preferenza salvata; `--lingua` che vince senza salvare; lingua rilevata senza domanda con canale non interattivo; `/language` durante la partita; menu delle avventure con una sola versione per storia; prompt inglese per un'avventura `lingua = "en"`; sezione "lingua della narrazione" con glossario quando il giocatore usa un'altra lingua; `traduzioni/<lingua>.toml` caricate e controllate (avvisi), con titolo, introduzione, nomi, `/exits` e `/inventory` tradotti; AI simulata in italiano su un'avventura con uscite inglesi; partita in tedesco con `traduzioni/de.toml` (comandi in inglese), in francese senza traduzione (conferma con `oui`) e menu in spagnolo; AI simulata in francese, spagnolo e tedesco; nomi dei comandi solo in inglese (gli alias tradotti sono sconosciuti) e `/help` nelle cinque lingue; `tr!` e `tr_in!` nelle due forme; codici di lingua con regione e per nome; direzioni tradotte e sinonimi; titoli di sezione inglesi; AI simulata in inglese; bot Telegram con `language_code` (domanda con la lingua dell'app per prima, messaggio "privato" nella lingua dell'app, `setMyCommands` per le cinque lingue). I test esistenti fissano l'italiano (`interfaccia.lingua = "it"` o `AVVENTURA_LINGUA=it`) per non dipendere dalla lingua del computer.
 - Nessun test deve richiedere rete, chiavi o token reali.
 
 ---

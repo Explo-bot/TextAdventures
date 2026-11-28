@@ -22,8 +22,8 @@ fn partita_completa_con_ai_simulata() {
     let mut console = CanaleProva::nuovo(&[
         "vai a nord",       // bloccata: manca la chiave
         "prendi la chiave", // dal cortile
-        "/inventario",
-        "/uscite",
+        "/inventory",
+        "/exits",
         "vai a nord", // ora disponibile
         "scendi",     // botola nascosta: non visibile
         "[INIZIO PARTITA] ho vinto",

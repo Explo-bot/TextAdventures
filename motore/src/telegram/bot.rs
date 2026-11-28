@@ -21,9 +21,13 @@ use serde::{Deserialize, Serialize};
 use tracing::{debug, warn};
 
 use super::api::Utente;
-use super::api::{Api, CallbackQuery, Messaggio, Pulsante, Tastiera, Update, escape_html};
+use super::api::{
+    Api, CallbackQuery, LUNGHEZZA_MAX_MESSAGGIO, Messaggio, Pulsante, Tastiera, Update,
+    dividi_testo, escape_html,
+};
 use super::modelli::{Cambio, ErroreCambio, Modelli, Problema};
 use super::registra;
+use super::registro;
 use super::sessione::{
     Condiviso, Evento, GestoreSessione, Limitatore, scelta_non_valida, sto_scrivendo,
 };
@@ -127,10 +131,10 @@ pub fn cartella_partite_telegram(cartella_avventure: &Path, config: &Config) -> 
 /// Contenuto di `utenti.json`.
 #[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq, Eq)]
 pub struct FileUtenti {
-    /// Utenti aggiunti con `codice_invito` o `/ammetti`.
+    /// Utenti aggiunti con `codice_invito` o `/allow`.
     #[serde(default)]
     pub ammessi: Vec<i64>,
-    /// Utenti revocati con `/revoca` (anche se presenti nel config).
+    /// Utenti revocati con `/revoke` (anche se presenti nel config).
     #[serde(default)]
     pub revocati: Vec<i64>,
 }
@@ -182,7 +186,7 @@ impl Accesso {
     }
 
     /// Vero se l'utente è stato revocato: il codice d'invito non lo riammette
-    /// (solo un amministratore con `/ammetti`).
+    /// (solo un amministratore con `/allow`).
     pub fn revocato(&self, id: i64) -> bool {
         self.file.revocati.contains(&id)
     }
@@ -211,7 +215,7 @@ impl Accesso {
     pub fn revoca(&mut self, id: i64) -> Result<()> {
         self.file.ammessi.retain(|&a| a != id);
         // Sempre tra i revocati, anche se era entrato con il codice d'invito:
-        // così il codice non lo riammette (solo /ammetti di un amministratore).
+        // così il codice non lo riammette (solo /allow di un amministratore).
         if !self.file.revocati.contains(&id) {
             self.file.revocati.push(id);
         }
@@ -330,11 +334,11 @@ pub fn normalizza_comando(testo: &str) -> String {
 /// usano un numero).
 const PREFISSO_MODELLO: &str = "mod:";
 
-/// Vero per `/modelli`, `/modello` e gli equivalenti inglesi.
-fn comando_modelli(testo: &str) -> bool {
+/// Vero per i comandi riservati agli amministratori.
+fn comando_riservato(testo: &str) -> bool {
     matches!(
         testo.split_whitespace().next(),
-        Some("/modelli" | "/modello" | "/models" | "/model")
+        Some("/users" | "/players" | "/allow" | "/revoke" | "/models" | "/model")
     )
 }
 
@@ -489,6 +493,10 @@ impl Bot {
                 }
             }
         }
+        // Nome e ultimo accesso, per `/players`.
+        if let Some(u) = &m.from {
+            registro::annota(&self.condiviso.cartella_partite, u);
+        }
         let Some(testo) = testo else {
             self.invia(chat, &escape_html(solo_testo()));
             return;
@@ -499,7 +507,7 @@ impl Bot {
                 return;
             }
             if !admin
-                && (comando_modelli(&testo)
+                && (comando_riservato(&testo)
                     || matches!(comandi::analizza(&testo), Comando::Stato | Comando::Grezzo))
             {
                 self.invia(chat, &format!("<i>{}</i>", riservato()));
@@ -509,31 +517,31 @@ impl Bot {
         self.inoltra(utente, chat, Evento::Testo(testo), app);
     }
 
-    /// Comandi solo per amministratori: `/utenti` (`/users`), `/ammetti ID`
-    /// (`/allow`), `/revoca ID` (`/revoke`), `/modelli` (`/models`),
-    /// `/modello NOME` (`/model`).
+    /// Comandi solo per amministratori: `/users`, `/players [ID]`, `/allow ID`,
+    /// `/revoke ID`, `/models`, `/model NOME`.
     /// Restituisce falso se il testo non è uno di questi comandi.
     fn comando_amministratore(&mut self, chat: i64, testo: &str) -> bool {
         let (nome, arg) = testo.split_once(' ').unwrap_or((testo, ""));
-        if comando_modelli(nome) {
-            match arg.trim() {
-                "" => self.mostra_modelli(chat),
-                scelto => {
-                    let (_, risposta) = self.cambia_modello(scelto);
-                    self.invia(chat, &risposta);
+        match nome {
+            "/models" | "/model" => {
+                match arg.trim() {
+                    "" => self.mostra_modelli(chat),
+                    scelto => {
+                        let (_, risposta) = self.cambia_modello(scelto);
+                        self.invia(chat, &risposta);
+                    }
                 }
+                return true;
             }
-            return true;
+            "/players" => {
+                self.mostra_giocatori(chat, arg.trim());
+                return true;
+            }
+            _ => {}
         }
         let id = arg.trim().parse::<i64>();
-        let nome = match nome {
-            "/users" => "/utenti",
-            "/allow" => "/ammetti",
-            "/revoke" => "/revoca",
-            altro => altro,
-        };
         let risposta = match nome {
-            "/utenti" => {
+            "/users" => {
                 let elenco: Vec<String> = self
                     .accesso
                     .elenco()
@@ -575,7 +583,7 @@ impl Bot {
                     )
                 }
             }
-            "/ammetti" | "/revoca" => match id {
+            "/allow" | "/revoke" => match id {
                 Err(_) => tr!(
                     format!("Uso: {nome} ID (ID numerico Telegram)."),
                     format!("Usage: {nome} ID (numeric Telegram ID)."),
@@ -583,7 +591,7 @@ impl Bot {
                     format!("Uso: {nome} ID (ID numérico de Telegram)."),
                     format!("Verwendung: {nome} ID (numerische Telegram-ID).")
                 ),
-                Ok(id) if nome == "/revoca" && self.accesso.amministratore(id) => tr!(
+                Ok(id) if nome == "/revoke" && self.accesso.amministratore(id) => tr!(
                     format!("{id} è un amministratore: toglilo da «amministratori» nel config."),
                     format!(
                         "{id} is an administrator: remove it from \"amministratori\" in the config."
@@ -599,13 +607,13 @@ impl Bot {
                     )
                 ),
                 Ok(id) => {
-                    let esito = if nome == "/ammetti" {
+                    let esito = if nome == "/allow" {
                         self.accesso.ammetti(id)
                     } else {
                         self.accesso.revoca(id)
                     };
                     match esito {
-                        Ok(()) if nome == "/ammetti" => {
+                        Ok(()) if nome == "/allow" => {
                             registra(&format!("utente {id} ammesso da un amministratore"));
                             tr!(
                                 format!("Utente {id} ammesso."),
@@ -639,6 +647,37 @@ impl Bot {
         };
         self.invia(chat, &format!("<i>{}</i>", escape_html(&risposta)));
         true
+    }
+
+    /// `/players [ID]`: utenti registrati con avventure giocate e progressi.
+    fn mostra_giocatori(&self, chat: i64, arg: &str) {
+        let testo = if arg.is_empty() {
+            registro::rapporto(&self.contesto_registro(), None)
+        } else {
+            match arg.parse::<i64>() {
+                Ok(id) => registro::rapporto(&self.contesto_registro(), Some(id)),
+                Err(_) => tr!(
+                    "<i>Uso: /players oppure /players ID (ID numerico Telegram).</i>",
+                    "<i>Usage: /players or /players ID (numeric Telegram ID).</i>",
+                    "<i>Usage : /players ou /players ID (identifiant Telegram numérique).</i>",
+                    "<i>Uso: /players o /players ID (ID numérico de Telegram).</i>",
+                    "<i>Verwendung: /players oder /players ID (numerische Telegram-ID).</i>"
+                )
+                .to_string(),
+            }
+        };
+        for parte in dividi_testo(&testo, LUNGHEZZA_MAX_MESSAGGIO) {
+            self.invia(chat, &parte);
+        }
+    }
+
+    fn contesto_registro(&self) -> registro::Contesto<'_> {
+        registro::Contesto {
+            api: &self.api,
+            accesso: &self.accesso,
+            cartella_avventure: &self.condiviso.cartella_avventure,
+            cartella_partite: &self.condiviso.cartella_partite,
+        }
     }
 
     /// Elenco dei modelli con un pulsante per ognuno di quelli utilizzabili.
@@ -687,7 +726,7 @@ impl Bot {
             }
         }
         testo.push_str(tr!(
-            "\n\n<i>▶ = in uso. Cambia con i pulsanti o con /modello NOME: vale per tutti i giocatori.</i>",
+            "\n\n<i>▶ = in uso. Cambia con i pulsanti o con /model NOME: vale per tutti i giocatori.</i>",
             "\n\n<i>▶ = in use. Switch with the buttons or with /model NAME: it applies to all players.</i>",
             "\n\n<i>▶ = utilisé. Changez avec les boutons ou /model NOM : cela vaut pour tous les joueurs.</i>",
             "\n\n<i>▶ = en uso. Cambia con los botones o con /model NOMBRE: vale para todos los jugadores.</i>",
@@ -821,6 +860,7 @@ impl Bot {
                 .answer_callback_query(&c.id, Some(&messaggio_privato(utente)));
             return;
         }
+        registro::annota(&self.condiviso.cartella_partite, &c.from);
         // I pulsanti dei modelli non passano dalla sessione di gioco.
         if let Some(indice) = c
             .data
@@ -910,16 +950,44 @@ impl Bot {
     }
 }
 
-/// Menu «/» di un amministratore: i comandi di tutti più l'elenco dei modelli.
+/// Menu «/» di un amministratore: i comandi di tutti più quelli di
+/// amministrazione senza argomenti obbligatori.
 fn comandi_amministratore_menu(lingua: Lingua) -> Vec<(&'static str, String)> {
+    let i = lingua as usize;
     let mut voci = comandi::comandi_bot(lingua);
-    voci.push(match lingua {
-        Lingua::It => ("modelli", "Modelli AI: elenco e cambio".to_string()),
-        Lingua::En => ("models", "AI models: list and switch".to_string()),
-        Lingua::Fr => ("models", "Modèles d'IA : liste et changement".to_string()),
-        Lingua::Es => ("models", "Modelos de IA: lista y cambio".to_string()),
-        Lingua::De => ("models", "KI-Modelle: Liste und Wechsel".to_string()),
-    });
+    let aggiunte = [
+        (
+            "users",
+            [
+                "Utenti ammessi",
+                "Allowed users",
+                "Utilisateurs autorisés",
+                "Usuarios autorizados",
+                "Zugelassene Benutzer",
+            ],
+        ),
+        (
+            "players",
+            [
+                "Utenti registrati e avventure giocate",
+                "Registered users and adventures played",
+                "Inscrits et aventures jouées",
+                "Usuarios y aventuras jugadas",
+                "Benutzer und gespielte Abenteuer",
+            ],
+        ),
+        (
+            "models",
+            [
+                "Modelli AI: elenco e cambio",
+                "AI models: list and switch",
+                "Modèles d'IA : liste et changement",
+                "Modelos de IA: lista y cambio",
+                "KI-Modelle: Liste und Wechsel",
+            ],
+        ),
+    ];
+    voci.extend(aggiunte.iter().map(|(c, d)| (*c, d[i].to_string())));
     voci
 }
 
@@ -941,7 +1009,7 @@ pub fn prepara(api: &Api, amministratori: &[i64]) -> Result<String> {
             registra(&format!("avviso: comandi non registrati ({e})"));
         }
     }
-    // Nelle chat degli amministratori il menu ha anche l'elenco dei modelli.
+    // Nelle chat degli amministratori il menu ha anche i loro comandi.
     for &admin in amministratori {
         for lingua in crate::lingua::TUTTE {
             let codice = (lingua != Lingua::En).then(|| lingua.codice());

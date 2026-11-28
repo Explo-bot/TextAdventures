@@ -78,7 +78,7 @@ reale di `partite/` non è stato toccato). Server di prova locali su `127.0.0.1`
 
 ## Scelta del modello da Telegram (2026-11-28)
 
-- `/modelli` e `/modello NOME` per gli amministratori, pulsanti compresi; scelta salvata in `partite/telegram/modello.json`.
+- `/models` e `/model NOME` per gli amministratori, pulsanti compresi; scelta salvata in `partite/telegram/modello.json`.
 - Su Debian 13.5 (WSL): `cargo test --release` tutto superato (170 test della libreria, 15 del bot Telegram), eseguibile 8,5 MB, glibc richiesta fino a 2.38.
 - Estrazione del pacchetto sopra una cartella esistente: `partite/` conservata; `profili` e partita offline funzionanti.
 - Non provato con il bot reale né con i servizi AI reali.
@@ -88,3 +88,5 @@ reale di `partite/` non è stato toccato). Server di prova locali su `127.0.0.1`
 - `/help` fuori dalla partita e durante i menu; sezione per amministratori; `modelli`/`models` nel menu "/" delle sole chat amministratore.
 - `cargo clippy --all-targets` senza avvisi; `cargo test` su Windows e `cargo test --release` su Debian 13.5 tutto superato (16 test del bot Telegram).
 - Non provato con il bot reale.
+
+**Comandi in inglese e `/players`.** Tolti gli alias nelle altre lingue; aggiunto il registro degli utenti per gli amministratori (`profilo.json`, `getChat`). `cargo clippy --all-targets` pulito e `cargo test` superato su Windows e su Debian 13, con il bot provato solo contro il server Telegram simulato.

@@ -110,12 +110,29 @@ pub struct Utente {
     /// Nome.
     #[serde(default)]
     pub first_name: String,
+    /// Cognome.
+    #[serde(default)]
+    pub last_name: Option<String>,
     /// Nome utente (senza `@`).
     #[serde(default)]
     pub username: Option<String>,
     /// Lingua dell'app Telegram dell'utente (codice IETF, es. `it`, `en-US`).
     #[serde(default)]
     pub language_code: Option<String>,
+}
+
+/// Risposta di `getChat` (solo i dati anagrafici).
+#[derive(Debug, Clone, Default, Deserialize, PartialEq, Eq)]
+pub struct DatiChat {
+    /// Nome.
+    #[serde(default)]
+    pub first_name: Option<String>,
+    /// Cognome.
+    #[serde(default)]
+    pub last_name: Option<String>,
+    /// Nome utente (senza `@`).
+    #[serde(default)]
+    pub username: Option<String>,
 }
 
 /// Chat.
@@ -346,6 +363,12 @@ impl Api {
     /// `getMe`.
     pub fn get_me(&self) -> Risultato<Utente> {
         self.chiama("getMe", &json!({}))
+    }
+
+    /// `getChat` di una chat privata: nome e nome utente di chi ha già scritto
+    /// al bot.
+    pub fn get_chat(&self, chat_id: i64) -> Risultato<DatiChat> {
+        self.chiama("getChat", &json!({ "chat_id": chat_id }))
     }
 
     /// `deleteWebhook` (senza scartare gli aggiornamenti in attesa).

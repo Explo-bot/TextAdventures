@@ -1,4 +1,4 @@
-//! Comandi di gioco `/…` (§7.2) con i loro alias italiani e classificazione
+//! Comandi di gioco `/…` (§7.2), solo in inglese, e classificazione
 //! dell'input del giocatore (comando, azione da inviare all'AI, input rifiutato).
 //!
 //! L'esecuzione dei comandi avviene nel ciclo di gioco ([`crate::sessione`]).
@@ -9,33 +9,33 @@ pub const LUNGHEZZA_MAX_AZIONE: usize = 500;
 /// Un comando del motore.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Comando {
-    /// `/help`, `/aiuto`.
+    /// `/help`.
     Aiuto,
-    /// `/inventory`, `/inventario`.
+    /// `/inventory`.
     Inventario,
-    /// `/exits`, `/uscite`.
+    /// `/exits`.
     Uscite,
-    /// `/save [NOME]`, `/salva`.
+    /// `/save [NOME]`.
     Salva(Option<String>),
-    /// `/load [NOME]`, `/carica`.
+    /// `/load [NOME]`.
     Carica(Option<String>),
-    /// `/saves`, `/salvataggi`.
+    /// `/saves`.
     Salvataggi,
-    /// `/delete NOME`, `/elimina`.
+    /// `/delete NOME`.
     Elimina(Option<String>),
-    /// `/undo`, `/annulla`.
+    /// `/undo`.
     Annulla,
-    /// `/restart`, `/ricomincia`.
+    /// `/restart`.
     Ricomincia,
     /// `/menu`.
     Menu,
-    /// `/state`, `/stato` (solo `--debug`).
+    /// `/state` (solo `--debug`).
     Stato,
-    /// `/raw`, `/grezzo` (solo `--debug`).
+    /// `/raw` (solo `--debug`).
     Grezzo,
-    /// `/language [it|en]`, `/lingua` (§7.6).
+    /// `/language [it|en]` (§7.6).
     Lingua(Option<String>),
-    /// `/quit`, `/esci`.
+    /// `/quit`.
     Esci,
     /// Comando non riconosciuto.
     Sconosciuto(String),
@@ -103,8 +103,9 @@ pub fn classifica(riga: &str) -> Ingresso {
     Ingresso::Azione(riga.to_string())
 }
 
-/// Interpreta una riga che inizia con `/`. Oltre al nome inglese, ogni comando
-/// ha un alias in italiano, francese, spagnolo e tedesco.
+/// Interpreta una riga che inizia con `/`. I nomi dei comandi sono solo in
+/// inglese, in tutte le lingue (`/?`, `/inv`, `/exit` e `/lang` sono
+/// abbreviazioni).
 pub fn analizza(riga: &str) -> Comando {
     let riga = riga.trim().trim_start_matches('/');
     let (nome, argomento) = match riga.split_once(char::is_whitespace) {
@@ -112,43 +113,34 @@ pub fn analizza(riga: &str) -> Comando {
         None => (riga, None),
     };
     match nome.to_lowercase().as_str() {
-        "help" | "aiuto" | "?" | "aide" | "ayuda" | "hilfe" => Comando::Aiuto,
-        "inventory" | "inventario" | "inv" | "inventaire" | "inventar" => Comando::Inventario,
-        "exits" | "uscite" | "sorties" | "salidas" | "ausgänge" | "ausgaenge" => Comando::Uscite,
-        "save" | "salva" | "sauver" | "guardar" | "speichern" => Comando::Salva(argomento),
-        "load" | "carica" | "charger" | "cargar" | "laden" => Comando::Carica(argomento),
-        "saves" | "salvataggi" | "sauvegardes" | "partidas" | "spielstände" | "spielstaende" => {
-            Comando::Salvataggi
-        }
-        "delete" | "elimina" | "supprimer" | "borrar" | "löschen" | "loeschen" => {
-            Comando::Elimina(argomento)
-        }
-        "undo" | "annulla" | "annuler" | "deshacer" | "zurück" | "zurueck" => Comando::Annulla,
-        "restart" | "ricomincia" | "recommencer" | "reiniciar" | "neustart" => Comando::Ricomincia,
-        "menu" | "menú" | "menü" => Comando::Menu,
-        "state" | "stato" | "état" | "etat" | "estado" | "zustand" => Comando::Stato,
-        "raw" | "grezzo" | "brut" | "crudo" | "roh" => Comando::Grezzo,
-        "language" | "lingua" | "lang" | "langue" | "idioma" | "sprache" => {
-            Comando::Lingua(argomento)
-        }
-        "quit" | "esci" | "exit" | "quitter" | "salir" | "beenden" => Comando::Esci,
+        "help" | "?" => Comando::Aiuto,
+        "inventory" | "inv" => Comando::Inventario,
+        "exits" => Comando::Uscite,
+        "save" => Comando::Salva(argomento),
+        "load" => Comando::Carica(argomento),
+        "saves" => Comando::Salvataggi,
+        "delete" => Comando::Elimina(argomento),
+        "undo" => Comando::Annulla,
+        "restart" => Comando::Ricomincia,
+        "menu" => Comando::Menu,
+        "state" => Comando::Stato,
+        "raw" => Comando::Grezzo,
+        "language" | "lang" => Comando::Lingua(argomento),
+        "quit" | "exit" => Comando::Esci,
         _ => Comando::Sconosciuto(format!("/{nome}")),
     }
 }
 
-/// Riga di `/help`: comando inglese (con l'eventuale argomento), alias e
-/// descrizione per lingua (ordine delle varianti di [`crate::lingua::Lingua`];
-/// alias vuoto = nessuno).
+/// Riga di `/help`: comando (con l'eventuale argomento) e descrizione per
+/// lingua (ordine delle varianti di [`crate::lingua::Lingua`]).
 struct RigaAiuto {
     comando: &'static str,
-    alias: [&'static str; 5],
     descrizione: [&'static str; 5],
 }
 
 const RIGHE_AIUTO: [RigaAiuto; 12] = [
     RigaAiuto {
         comando: "/help",
-        alias: ["/aiuto", "", "/aide", "/ayuda", "/hilfe"],
         descrizione: [
             "questo elenco",
             "this list",
@@ -159,7 +151,6 @@ const RIGHE_AIUTO: [RigaAiuto; 12] = [
     },
     RigaAiuto {
         comando: "/inventory",
-        alias: ["/inventario", "", "/inventaire", "/inventario", "/inventar"],
         descrizione: [
             "cosa porti con te",
             "what you are carrying",
@@ -170,7 +161,6 @@ const RIGHE_AIUTO: [RigaAiuto; 12] = [
     },
     RigaAiuto {
         comando: "/exits",
-        alias: ["/uscite", "", "/sorties", "/salidas", "/ausgänge"],
         descrizione: [
             "le uscite che puoi usare ora",
             "the exits you can use now",
@@ -181,7 +171,6 @@ const RIGHE_AIUTO: [RigaAiuto; 12] = [
     },
     RigaAiuto {
         comando: "/save [NOME]",
-        alias: ["/salva", "", "/sauver", "/guardar", "/speichern"],
         descrizione: [
             "salva la partita con un nome",
             "save the game with a name",
@@ -192,7 +181,6 @@ const RIGHE_AIUTO: [RigaAiuto; 12] = [
     },
     RigaAiuto {
         comando: "/load [NOME]",
-        alias: ["/carica", "", "/charger", "/cargar", "/laden"],
         descrizione: [
             "carica un salvataggio",
             "load a saved game",
@@ -203,13 +191,6 @@ const RIGHE_AIUTO: [RigaAiuto; 12] = [
     },
     RigaAiuto {
         comando: "/saves",
-        alias: [
-            "/salvataggi",
-            "",
-            "/sauvegardes",
-            "/partidas",
-            "/spielstände",
-        ],
         descrizione: [
             "elenca i salvataggi",
             "list the saved games",
@@ -220,7 +201,6 @@ const RIGHE_AIUTO: [RigaAiuto; 12] = [
     },
     RigaAiuto {
         comando: "/delete NOME",
-        alias: ["/elimina", "", "/supprimer", "/borrar", "/löschen"],
         descrizione: [
             "elimina un salvataggio",
             "delete a saved game",
@@ -231,7 +211,6 @@ const RIGHE_AIUTO: [RigaAiuto; 12] = [
     },
     RigaAiuto {
         comando: "/undo",
-        alias: ["/annulla", "", "/annuler", "/deshacer", "/zurück"],
         descrizione: [
             "torna al turno precedente",
             "go back to the previous turn",
@@ -242,7 +221,6 @@ const RIGHE_AIUTO: [RigaAiuto; 12] = [
     },
     RigaAiuto {
         comando: "/restart",
-        alias: ["/ricomincia", "", "/recommencer", "/reiniciar", "/neustart"],
         descrizione: [
             "ricomincia l'avventura",
             "start the adventure again",
@@ -253,7 +231,6 @@ const RIGHE_AIUTO: [RigaAiuto; 12] = [
     },
     RigaAiuto {
         comando: "/menu",
-        alias: ["", "", "", "", ""],
         descrizione: [
             "torna alla scelta delle avventure",
             "back to the list of adventures",
@@ -264,7 +241,6 @@ const RIGHE_AIUTO: [RigaAiuto; 12] = [
     },
     RigaAiuto {
         comando: "/language",
-        alias: ["/lingua", "", "/langue", "/idioma", "/sprache"],
         descrizione: [
             "cambia la lingua",
             "change language",
@@ -275,7 +251,6 @@ const RIGHE_AIUTO: [RigaAiuto; 12] = [
     },
     RigaAiuto {
         comando: "/quit",
-        alias: ["/esci", "", "/quitter", "/salir", "/beenden"],
         descrizione: [
             "esce (la partita resta salvata)",
             "quit (the game stays saved)",
@@ -289,7 +264,6 @@ const RIGHE_AIUTO: [RigaAiuto; 12] = [
 const RIGHE_AIUTO_DEBUG: [RigaAiuto; 2] = [
     RigaAiuto {
         comando: "/state",
-        alias: ["/stato", "", "/état", "/estado", "/zustand"],
         descrizione: [
             "mostra lo stato JSON (debug)",
             "show the JSON state (debug)",
@@ -300,7 +274,6 @@ const RIGHE_AIUTO_DEBUG: [RigaAiuto; 2] = [
     },
     RigaAiuto {
         comando: "/raw",
-        alias: ["/grezzo", "", "/brut", "/crudo", "/roh"],
         descrizione: [
             "mostra l'ultima risposta grezza dell'AI (debug)",
             "show the last raw AI reply (debug)",
@@ -323,13 +296,7 @@ pub fn testo_aiuto(debug: bool) -> String {
     let debug_righe: &[RigaAiuto] = if debug { &RIGHE_AIUTO_DEBUG } else { &[] };
     for r in RIGHE_AIUTO.iter().chain(debug_righe) {
         let comando = r.comando.replace("NOME", nome);
-        let nomi = if r.alias[i].is_empty() {
-            comando
-        } else {
-            format!("{comando}, {}", r.alias[i])
-        };
-        let spazi = " ".repeat(28usize.saturating_sub(nomi.chars().count()).max(1));
-        t.push_str(&format!("  {nomi}{spazi}{}\n", r.descrizione[i]));
+        t.push_str(&format!("  {comando:<28}{}\n", r.descrizione[i]));
     }
     t.push_str(crate::tr!(
         "\n  Tutto il resto è un'azione del tuo personaggio, scritta in linguaggio naturale:\n\
@@ -404,51 +371,57 @@ mod test {
     fn comandi_e_alias() {
         let casi = [
             ("/help", Comando::Aiuto),
-            ("/AIUTO", Comando::Aiuto),
-            ("/inventario", Comando::Inventario),
+            ("/HELP", Comando::Aiuto),
+            ("/?", Comando::Aiuto),
+            ("/inventory", Comando::Inventario),
+            ("/inv", Comando::Inventario),
             ("/exits", Comando::Uscite),
-            ("/uscite", Comando::Uscite),
             ("/save", Comando::Salva(None)),
             (
-                "/salva prima della scala",
+                "/save prima della scala",
                 Comando::Salva(Some("prima della scala".into())),
             ),
             ("/load  inizio ", Comando::Carica(Some("inizio".into()))),
-            ("/carica", Comando::Carica(None)),
+            ("/load", Comando::Carica(None)),
             ("/saves", Comando::Salvataggi),
-            ("/salvataggi", Comando::Salvataggi),
             ("/delete x", Comando::Elimina(Some("x".into()))),
-            ("/elimina", Comando::Elimina(None)),
+            ("/delete", Comando::Elimina(None)),
             ("/undo", Comando::Annulla),
-            ("/annulla", Comando::Annulla),
             ("/restart", Comando::Ricomincia),
-            ("/ricomincia", Comando::Ricomincia),
             ("/menu", Comando::Menu),
             ("/state", Comando::Stato),
-            ("/grezzo", Comando::Grezzo),
+            ("/raw", Comando::Grezzo),
             ("/quit", Comando::Esci),
-            ("/esci", Comando::Esci),
+            ("/exit", Comando::Esci),
             ("/language", Comando::Lingua(None)),
-            ("/lingua en", Comando::Lingua(Some("en".into()))),
-            ("/aide", Comando::Aiuto),
-            ("/ayuda", Comando::Aiuto),
-            ("/Hilfe", Comando::Aiuto),
-            ("/sauver x", Comando::Salva(Some("x".into()))),
-            ("/guardar", Comando::Salva(None)),
-            ("/speichern", Comando::Salva(None)),
-            ("/charger", Comando::Carica(None)),
-            ("/laden", Comando::Carica(None)),
-            ("/sorties", Comando::Uscite),
-            ("/ausgänge", Comando::Uscite),
-            ("/langue fr", Comando::Lingua(Some("fr".into()))),
-            ("/idioma", Comando::Lingua(None)),
-            ("/sprache", Comando::Lingua(None)),
-            ("/salir", Comando::Esci),
-            ("/beenden", Comando::Esci),
+            ("/lang en", Comando::Lingua(Some("en".into()))),
             ("/volo", Comando::Sconosciuto("/volo".into())),
         ];
         for (riga, atteso) in casi {
             assert_eq!(analizza(riga), atteso, "{riga}");
+        }
+        // I nomi nelle altre lingue non esistono più.
+        for riga in [
+            "/aiuto",
+            "/inventario",
+            "/uscite",
+            "/salva",
+            "/carica",
+            "/salvataggi",
+            "/elimina",
+            "/annulla",
+            "/ricomincia",
+            "/stato",
+            "/grezzo",
+            "/lingua",
+            "/esci",
+            "/aide",
+            "/hilfe",
+            "/ayuda",
+            "/sauver",
+            "/speichern",
+        ] {
+            assert_eq!(analizza(riga), Comando::Sconosciuto(riga.into()), "{riga}");
         }
     }
 
@@ -491,12 +464,12 @@ mod test {
         crate::lingua::imposta(crate::lingua::Lingua::De);
         let aiuto = testo_aiuto(true);
         assert!(
-            aiuto.contains("BEFEHLE") && aiuto.contains("/help, /hilfe"),
+            aiuto.contains("BEFEHLE") && aiuto.contains("/save [NAME]"),
             "{aiuto}"
         );
-        assert!(aiuto.contains("/save [NAME], /speichern") && aiuto.contains("/raw, /roh"));
+        assert!(!aiuto.contains("/hilfe") && !aiuto.contains("/speichern"));
         crate::lingua::imposta(crate::lingua::Lingua::Fr);
-        assert!(testo_aiuto(false).contains("/delete NOM, /supprimer"));
+        assert!(testo_aiuto(false).contains("/delete NOM "));
         crate::lingua::imposta(crate::lingua::Lingua::It);
         assert!(testo_aiuto(false).contains("COMANDI"));
     }

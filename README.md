@@ -20,7 +20,7 @@ lifts: below, a wooden ladder leads down into the darkness of the cellar...
 - **Named saves** (`/save`, `/load`), undo of the last turn (`/undo`), inventory, help and other commands.
 - **State on disk**: a game resumes exactly where you left it.
 - **Validation of the AI's replies**: exits, items and flags are checked by the engine, so the narrator can't "cheat".
-- **Five languages** (English, Italian, French, Spanish, German): menus, messages, `/help` and confirmations in every language, and every command has an alias in each language (`/save`, `/salva`, `/sauver`, `/guardar`, `/speichern`). Adventures are written in a single language and the narrator answers in the player's language; an optional `traduzioni/<language>.toml` file translates what the engine shows by itself (title, introduction, room and item names, exits). The included adventures are written in English, because AI models (small local ones especially) follow English instructions more reliably.
+- **Five languages** (English, Italian, French, Spanish, German): menus, messages, `/help` and confirmations in every language, while command names are the same, in English (`/help`, `/save`, `/load`…). Adventures are written in a single language and the narrator answers in the player's language; an optional `traduzioni/<language>.toml` file translates what the engine shows by itself (title, introduction, room and item names, exits). The included adventures are written in English, because AI models (small local ones especially) follow English instructions more reliably.
 - **Telegram bot**: menus and confirmations become buttons; several players can use it at the same time, each with their own games, saves and language. It uses long polling, so you don't need to open any ports on your router.
 - **New adventures** are easy to write: one `gioco.md` file plus one file per room (see the manual, Part IV).
 - **Offline simulated AI** (`prova` profile) to try the program with no network and no API keys.
@@ -120,6 +120,8 @@ Create a bot with **@BotFather**, put its token in the `TELEGRAM_BOT_TOKEN` envi
 ```
 
 If you don't know your ID, just message the bot: it will reply with your numeric ID.
+
+With `/players` an administrator sees the registered users and the adventures they have played.
 
 The configuration can define several models (`[profili.NAME]` sections): an administrator lists them with `/models` and switches the one in use with `/model NAME`, without restarting.
 

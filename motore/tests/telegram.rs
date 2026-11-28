@@ -289,6 +289,8 @@ fn rispondi(mut r: tiny_http::Request, stato: &Mutex<StatoFinto>) {
     } else {
         let mut s = stato.lock().unwrap();
         let risultato = match metodo.as_str() {
+            "getChat" => json!({ "id": corpo["chat_id"], "type": "private",
+                                 "first_name": "Nome Da Telegram", "username": "da_telegram" }),
             "getMe" => json!({ "id": 1, "is_bot": true, "first_name": "Prova",
                                "username": "prova_bot" }),
             "sendMessage" | "editMessageText" => {
@@ -534,7 +536,7 @@ fn partita_con_pulsanti_save_e_load() {
     server.testo(100, "prendi la chiave");
     server.messaggio(s, 100, "Prendi una piccola chiave di ferro");
     let s = server.segno();
-    server.testo(100, "/inventario");
+    server.testo(100, "/inventory");
     server.messaggio(s, 100, "<pre>Porti con te:");
 
     // /save → «Nuovo salvataggio» → nome digitato.
@@ -902,7 +904,7 @@ fn callback_di_una_domanda_vecchia() {
     });
     // La partita continua normalmente.
     let s = server.segno();
-    server.testo(100, "/inventario");
+    server.testo(100, "/inventory");
     server.messaggio(s, 100, "Non porti niente con te.");
     bot.ferma();
 }
@@ -935,13 +937,13 @@ fn codice_invito_e_amministratori() {
 
     // Comandi amministratore.
     let s = server.segno();
-    server.testo(900, "/utenti");
+    server.testo(900, "/users");
     let elenco = server.messaggio(s, 900, "Utenti ammessi");
     for id in ["100", "200", "777", "900 (amministratore)"] {
         assert!(elenco.testo().contains(id), "{}", elenco.testo());
     }
     let s = server.segno();
-    server.testo(900, "/revoca 777");
+    server.testo(900, "/revoke 777");
     server.messaggio(s, 900, "Accesso revocato all'utente 777");
     let s = server.segno();
     server.testo(777, "ciao");
@@ -963,15 +965,15 @@ fn codice_invito_e_amministratori() {
     server.testo(779, "/start apriti");
     server.messaggio(s, 779, "Questo bot è privato");
     let s = server.segno();
-    server.testo(900, "/ammetti 778");
+    server.testo(900, "/allow 778");
     server.messaggio(s, 900, "Utente 778 ammesso");
     let s = server.segno();
     server.testo(778, "/start");
     server.messaggio(s, 778, "AVVENTURE DISPONIBILI");
     let s = server.segno();
-    server.testo(100, "/utenti");
-    // Per chi non è amministratore /utenti non esiste: va alla sessione (menu).
-    server.messaggio(s, 100, "AVVENTURE DISPONIBILI");
+    server.testo(100, "/users");
+    // Per chi non è amministratore /users è riservato.
+    server.messaggio(s, 100, "Comando riservato agli amministratori");
     let s = server.segno();
     server.testo(100, "/state");
     server.messaggio(s, 100, "Comando riservato agli amministratori");
@@ -1105,13 +1107,12 @@ fn lingua_dall_app_telegram() {
     for r in &di_chat {
         assert_eq!(r.corpo["scope"], json!({ "type": "chat", "chat_id": 900 }));
     }
-    assert!(di_chat[0].corpo.to_string().contains(r#""models""#));
-    assert!(di_chat[1].corpo.to_string().contains(r#""modelli""#));
-    assert!(
-        !comandi
-            .iter()
-            .any(|r| r.corpo.to_string().contains("model"))
-    );
+    // Stessi nomi, in inglese, in tutte le lingue; solo per l'amministratore.
+    for nome in ["users", "players", "models"] {
+        let voce = format!(r#""command":"{nome}""#);
+        assert!(di_chat.iter().all(|r| r.corpo.to_string().contains(&voce)));
+        assert!(!comandi.iter().any(|r| r.corpo.to_string().contains(&voce)));
+    }
     assert_eq!(comandi.len(), 5, "{comandi:?}");
     assert!(comandi[0].corpo.get("language_code").is_none());
     assert!(comandi[0].corpo.to_string().contains("Change language"));
@@ -1147,11 +1148,11 @@ fn modelli_per_amministratori() {
     );
 
     let s = server.segno();
-    server.testo(100, "/modelli");
+    server.testo(100, "/models");
     server.messaggio(s, 100, "Comando riservato agli amministratori.");
 
     let s = server.segno();
-    server.testo(900, "/modelli");
+    server.testo(900, "/models");
     let elenco = server.messaggio(s, 900, "Modelli AI disponibili");
     assert!(elenco.testo().contains("riserva"), "{}", elenco.testo());
 
@@ -1165,7 +1166,7 @@ fn modelli_per_amministratori() {
     assert!(testo.contains("riserva"), "{testo}");
 
     let s = server.segno();
-    server.testo(900, "/modello ai");
+    server.testo(900, "/model ai");
     server.messaggio(s, 900, "Modello in uso: ai");
 
     let s = server.segno();
@@ -1191,9 +1192,9 @@ fn aiuto_fuori_dalla_partita() {
     assert!(!ricevuti[0].contains("AMMINISTRAZIONE"), "{ricevuti:?}");
 
     let s = server.segno();
-    server.testo(900, "/aiuto");
+    server.testo(900, "/help");
     let aiuto = server.messaggio(s, 900, "AMMINISTRAZIONE");
-    assert!(aiuto.testo().contains("/modelli"), "{}", aiuto.testo());
+    assert!(aiuto.testo().contains("/models"), "{}", aiuto.testo());
 
     let s = server.segno();
     server.testo(100, "/start");
@@ -1207,5 +1208,56 @@ fn aiuto_fuori_dalla_partita() {
     server.attendi(s, "editMessageText del menu", |r| {
         r.metodo == "editMessageText" && r.corpo["message_id"] == json!(menu.message_id())
     });
+    bot.ferma();
+}
+
+/// `/players`: nome, ultimo accesso e avventure giocate dalla più recente, con
+/// il punto raggiunto; riservato agli amministratori.
+#[test]
+fn registro_dei_giocatori() {
+    let dir = comune::copia_avventure();
+    let server = ServerFinto::avvia();
+    let bot = avvia_standard(dir.path(), &server);
+    entra_in_mini(&server, 100);
+    server.messaggio(0, 100, "<i>[Turno 1");
+
+    let s = server.segno();
+    server.testo(900, "/players");
+    let r = server.messaggio(s, 900, "Utenti registrati: 3").testo();
+    assert!(
+        r.contains("<b>Giocatore</b>") && r.contains("ID 100 · giocatore"),
+        "{r}"
+    );
+    assert!(r.contains("turno 1") && r.contains("in corso"), "{r}");
+    assert!(r.contains("Ultimo accesso: "), "{r}");
+    // Chi non ha mai scritto: nome chiesto a Telegram.
+    assert!(
+        r.contains("Nome Da Telegram") && r.contains("ID 200"),
+        "{r}"
+    );
+    assert!(r.contains("Nessuna avventura giocata."), "{r}");
+
+    // Una partita più vecchia in un'altra avventura compare dopo.
+    let utente = cartella_tg(dir.path()).join("100");
+    let mut stato: Value =
+        serde_json::from_str(&fs::read_to_string(utente.join("mini/stato.json")).unwrap()).unwrap();
+    stato["avventura"] = json!("rimossa");
+    stato["aggiornato_il"] = json!("2020-03-04T05:06:00+01:00");
+    fs::create_dir_all(utente.join("rimossa")).unwrap();
+    fs::write(utente.join("rimossa/stato.json"), stato.to_string()).unwrap();
+    let s = server.segno();
+    server.testo(900, "/players 100");
+    let r = server.messaggio(s, 900, "ID 100").testo();
+    assert!(!r.contains("ID 200"), "{r}");
+    let recente = r.find("turno 1").unwrap();
+    let vecchia = r.find("<b>rimossa</b> — 04/03/2020 05:06").expect(&r);
+    assert!(recente < vecchia, "{r}");
+
+    let s = server.segno();
+    server.testo(900, "/players 12345");
+    server.messaggio(s, 900, "Nessun utente registrato con ID 12345");
+    let s = server.segno();
+    server.testo(200, "/players");
+    server.messaggio(s, 200, "Comando riservato agli amministratori");
     bot.ferma();
 }

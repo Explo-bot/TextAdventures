@@ -151,7 +151,7 @@ fn partita_in_tedesco_francese_e_spagnolo() {
         nuova: true,
         ..Default::default()
     };
-    let mut c = CanaleProva::nuovo(&["nimm den schlüssel", "/inventar", "/ausgänge", "/hilfe"]);
+    let mut c = CanaleProva::nuovo(&["nimm den schlüssel", "/inventory", "/exits", "/help"]);
     esegui(dir.path(), &config("de"), &opzioni, &mut c);
     let out = &c.uscita;
     assert!(out.contains("MINI-ABENTEUER"), "{out}");
@@ -175,7 +175,7 @@ fn partita_in_tedesco_francese_e_spagnolo() {
 
     // Senza traduzione francese: testi originali, ma interfaccia e AI simulata
     // in francese.
-    let mut c = CanaleProva::nuovo(&["oui", "nord", "/sorties"]);
+    let mut c = CanaleProva::nuovo(&["oui", "nord", "/exits"]);
     esegui(dir.path(), &config("fr"), &opzioni, &mut c);
     let out = &c.uscita;
     assert!(out.contains("MINI AVVENTURA"), "{out}");
@@ -314,7 +314,7 @@ fn comando_language_durante_la_partita() {
         nuova: true,
         ..Default::default()
     };
-    let mut c = CanaleProva::nuovo(&["/language en", "/inventory", "/lingua", "2", "/aiuto"]);
+    let mut c = CanaleProva::nuovo(&["/language en", "/inventory", "/language", "2", "/help"]);
     esegui(dir.path(), &config("it"), &opzioni, &mut c);
     let out = &c.uscita;
     assert!(out.contains("Language set to English."), "{out}");
